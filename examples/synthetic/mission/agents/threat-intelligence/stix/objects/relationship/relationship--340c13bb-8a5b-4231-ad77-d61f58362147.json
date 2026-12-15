@@ -1,0 +1,20 @@
+{
+  "type": "bundle",
+  "id": "bundle--9a229da6-da41-45ff-b29e-e696db66ee12",
+  "objects": [
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--340c13bb-8a5b-4231-ad77-d61f58362147",
+      "created_by_ref": "identity--7907f34f-6892-432b-be07-fd5dfc9df3ce",
+      "created": "2025-03-04T09:00:00.000Z",
+      "modified": "2025-03-04T09:00:00.000Z",
+      "relationship_type": "consists-of",
+      "source_ref": "infrastructure--57d52bd1-ed81-4ef8-978d-5c079d64a7f2",
+      "target_ref": "domain-name--640faf95-4cb6-5b07-8719-b67175d2ff66",
+      "object_marking_refs": [
+        "marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421"
+      ]
+    }
+  ]
+}

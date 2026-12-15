@@ -1,0 +1,15 @@
+{
+  "type": "bundle",
+  "id": "bundle--3adefdfa-6b85-4e6b-9f3c-fabc67664377",
+  "objects": [
+    {
+      "type": "domain-name",
+      "spec_version": "2.1",
+      "id": "domain-name--640faf95-4cb6-5b07-8719-b67175d2ff66",
+      "value": "login.example-synthetic.test",
+      "object_marking_refs": [
+        "marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421"
+      ]
+    }
+  ]
+}

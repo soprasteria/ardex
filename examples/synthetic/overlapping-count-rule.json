@@ -1,0 +1,26 @@
+{
+  "profile": "ardex.synthetic-antigen-review/1",
+  "control_revision_ref": "synthetic-rule-v1",
+  "window_ref": "synthetic-count-window",
+  "mode": "count",
+  "discriminator_evidence_ref": null,
+  "business": {
+    "source": "producer-journal",
+    "evidence_ref": "synthetic-producer-summary",
+    "attempted": 12,
+    "verified": 12,
+    "failed": 0,
+    "incorrect": 0,
+    "unobserved": 0,
+    "matched_by_rule": 12
+  },
+  "variants": {
+    "synthetic-case-a": {
+      "source": "independent-validation",
+      "evidence_ref": "synthetic-case-a-observation",
+      "rule_match": "matched",
+      "path_effect": "continued"
+    },
+    "synthetic-case-b": null
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": "ardex.paperwork-event/1",
+  "actor": "ardex",
+  "campaign_id": "example-paperwork",
+  "session_id": "example-s01",
+  "run_id": "example-defense",
+  "tlp": "TLP:CLEAR",
+  "pap": "PAP:CLEAR",
+  "id": "example-turn-1",
+  "source_at": "2026-12-05T00:00:04Z",
+  "kind": "turn",
+  "summary": "Written review advances to model turn one; defensive effectiveness remains unestablished.",
+  "evidence": ["example-written-review"],
+  "turn": 1
+}

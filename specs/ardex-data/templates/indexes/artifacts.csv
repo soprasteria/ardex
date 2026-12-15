@@ -1,0 +1,1 @@
+namespace_id,threat_actor_key,campaign_key,attack_key,preferred_alias,artifact_id,revision,artifact_kind,tlp_status,tlp_label,pap_status,pap_label,temporary,confirmation,manifest_path,payload_sha256,source_commit

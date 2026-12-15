@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-brand-mode="light-corporate">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>ARDEX | Paperwork session</title>
+  <link rel="stylesheet" href="brand.css">
+  <link rel="stylesheet" href="dashboard.css">
+  <script defer src="dashboard-core.js"></script>
+  <script defer src="paperwork-core.js"></script>
+  <script defer src="paperwork.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to paperwork session</a>
+  <aside class="sidebar" aria-label="Paperwork navigation">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">A</span><span>ARDEX<small>DEFENSE / PAPERWORK</small></span></div>
+    <nav class="interface-links" aria-label="Interfaces"><a href="index.html">Situation</a><a href="paperwork.html" aria-current="page">Paperwork</a><a href="mission.html">Mission</a></nav>
+    <p class="sidebar-label">Session workspace</p>
+    <nav aria-label="Paperwork sections">
+      <a href="#paperwork-connection">Projection source <span>01</span></a>
+      <a href="#session-overview">Session &amp; clocks <span>02</span></a>
+      <a href="#written-history">Written history <span>03</span></a>
+    </nav>
+    <div class="sidebar-note">
+      <span class="eyebrow">Read-only by design</span>
+      <p>Operator-fed written records. No model, command execution or actor startup.</p>
+      <p>ARDEX never accesses adversary tooling or supervisor state directly.</p>
+    </div>
+  </aside>
+  <main id="main">
+    <header class="page-header"><div><p class="eyebrow">ARDEX / written records</p><h1>Paperwork session</h1><p class="muted">Shared clarity. Explicit limits.</p></div><span id="fidelity" class="badge">NO DATA</span></header>
+    <p class="notice"><strong>MODELED EFFECTS ONLY.</strong> Public synthetic scenario material only. Local prompt acceptance is not agent delivery, approval or defensive success. No private message bodies are displayed.</p>
+    <section id="paperwork-connection" class="panel">
+      <h2>Actor-owned projection</h2>
+      <p id="support">Checking folder support...</p>
+      <div class="controls">
+        <button id="folder" class="primary" type="button">Choose projection folder</button>
+        <label class="file-control">Open historical snapshot <input id="file" type="file" accept=".json,application/json"></label>
+        <button id="pause" type="button" disabled>Pause</button>
+        <button id="clear" type="button">Clear &amp; disconnect</button>
+      </div>
+      <p id="connection" role="status">No data loaded.</p>
+      <dl class="health-grid three-columns">
+        <div><dt>Last successful read</dt><dd id="read-at">Not read</dd></div>
+        <div><dt>DOM rendered</dt><dd id="render-at">Not rendered</dd></div>
+        <div><dt>Source / publisher health</dt><dd id="health">Unknown</dd></div>
+      </dl>
+    </section>
+    <div id="projection" hidden>
+      <section id="session-overview" class="panel"><h2>Session, clocks and publication</h2><dl id="context" class="detail-grid session-details"></dl></section>
+      <section id="written-history" class="panel">
+        <h2>Retained written history</h2>
+        <p>No entries imply a verified effect. Private prompt/proposal bodies remain in the journal.</p>
+        <div class="controls" role="group" aria-label="Data handling filters">
+          <label for="filter-tlp">Data TLP <select id="filter-tlp" disabled><option value="">All TLP</option></select></label>
+          <label for="filter-pap">Data PAP <select id="filter-pap" disabled><option value="">All PAP</option></select></label>
+          <button id="reset-handling-filters" type="button" disabled>Reset filters</button>
+        </div>
+        <p id="filter-status" class="muted" role="status">Markings belong to the data, not this viewer. Filters grant no authority.</p>
+        <ol id="events" role="list"></ol>
+      </section>
+    </div>
+    <footer><p>02 | ARDEX / Paperwork session<span class="footer-note">Read-only local page. No web server, uploads, command channel or browser persistence. External reader integration and independent release remain external gates.</span></p><div class="brand-signature"><img class="brand-logo" src="assets/sopra-steria-logo.svg" width="530" height="71" alt="Sopra Steria"></div></footer>
+  </main>
+</body>
+</html>

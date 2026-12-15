@@ -1,0 +1,34 @@
+{
+  "type": "bundle",
+  "id": "bundle--91529dbb-7f2e-412c-9ad6-c6f3ce297028",
+  "objects": [
+    {
+      "type": "course-of-action",
+      "spec_version": "2.1",
+      "id": "course-of-action--0dbe9e38-8d48-4f07-8cb1-55a4b9a74399",
+      "created_by_ref": "identity--7907f34f-6892-432b-be07-fd5dfc9df3ce",
+      "created": "2025-03-04T09:00:00.000Z",
+      "modified": "2025-03-04T09:00:00.000Z",
+      "name": "Terminate sessions and rotate finance-analyst-01",
+      "description": "Posture item: response plan to evict the attacker from the account.",
+      "external_references": [
+        {
+          "source_name": "d3fend",
+          "external_id": "D3-ST",
+          "url": "https://d3fend.mitre.org/technique/d3f:SessionTermination/"
+        },
+        {
+          "source_name": "d3fend",
+          "external_id": "D3-CRO",
+          "url": "https://d3fend.mitre.org/technique/d3f:CredentialRotation/"
+        }
+      ],
+      "labels": [
+        "posture-status:deployed"
+      ],
+      "object_marking_refs": [
+        "marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421"
+      ]
+    }
+  ]
+}

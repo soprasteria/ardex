@@ -1,0 +1,11 @@
+template_only: true
+record_type: stix-curation
+contribution_ref: null
+contribution_sha256: null
+outcome: null                # merged | duplicate-of | rejected | deferred
+merged_object_versions: []   # {id, modified}
+duplicate_of: []
+reason: null
+conflicts: []
+curated_at: null
+metadata: null

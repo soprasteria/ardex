@@ -1,0 +1,13 @@
+schema_version: ardex-data.promotion/1
+promotion_id: null
+attack_key: null
+source_branch: null
+source_commit: null
+target_branch: null
+expected_target_commit: null
+policy_commit: null
+selection: []
+dependency_refs: []
+review_ref: null
+history_check_ref: null
+metadata: null

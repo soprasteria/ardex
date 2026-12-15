@@ -1,0 +1,15 @@
+template_only: true
+instance_id: null
+instance_key: null
+namespace_id: null
+git_provider: null
+git_username: null
+git_identity_ref: null
+owner_identity_ref: null
+coordination_context_ref: null
+allocation_ref: null
+previous_ownership_ref: null
+state: null
+enrolled_at: null
+retired_at: null
+metadata: null

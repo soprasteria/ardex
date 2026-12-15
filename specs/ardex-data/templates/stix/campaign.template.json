@@ -1,0 +1,13 @@
+{
+  "type": "campaign",
+  "spec_version": "2.1",
+  "id": null,
+  "created_by_ref": null,
+  "created": null,
+  "modified": null,
+  "name": null,
+  "external_references": [
+    {"source_name": null, "external_id": null}
+  ],
+  "object_marking_refs": []
+}

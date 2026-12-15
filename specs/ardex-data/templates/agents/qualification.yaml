@@ -1,0 +1,28 @@
+# Unbound blueprint for schemas/qualification.schema.json. Fails validation by design.
+template_only: true
+schema_version: ardex-data.qualification/1
+qualification_id: null
+revision: null
+supersedes: null
+decision_kind: null          # element-qualification | tracking-decision
+subject_refs: []             # STIX IDs of the qualified elements
+verdict: null                # legitimate | suspicious | compromised
+summary: null
+rationale_ref: null          # analysis.md or decisions/<uuid>.md
+evidence_refs: []
+alternative_explanations: []
+attacker_element_refs: []    # required for compromised
+legitimate_activity_refs: [] # victim-profiler baselines used
+correlation_refs: []
+open_questions: []           # required for suspicious: question, deciding_observation, owner_role, due_at
+impact:
+  status: null               # assessed | partially-assessed | unknown | not-assessed (not allowed for compromised)
+  local_vector: null         # AV/TR/IN/CF vector per decision 0004
+  scale_ref: null
+  stix_impact_refs: []
+  unknowns: []
+  export_blockers: []        # e.g. IN:U, TR:UA
+confidence: null             # high | medium | low | unknown
+stix_note_ref: null
+decided_at: null
+metadata: null

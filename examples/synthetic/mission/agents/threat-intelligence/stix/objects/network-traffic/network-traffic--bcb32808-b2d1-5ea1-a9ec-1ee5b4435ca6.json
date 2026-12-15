@@ -1,0 +1,23 @@
+{
+  "type": "bundle",
+  "id": "bundle--e3e52b8f-d9ab-4d4a-956d-3471bea5c1a7",
+  "objects": [
+    {
+      "type": "network-traffic",
+      "spec_version": "2.1",
+      "id": "network-traffic--bcb32808-b2d1-5ea1-a9ec-1ee5b4435ca6",
+      "start": "2025-03-03T09:00:00Z",
+      "src_ref": "ipv4-addr--cec0294c-86c8-52cc-8448-ba43593736df",
+      "dst_ref": "ipv4-addr--c1d2fade-f29b-5be8-9158-d8681e2cf8be",
+      "dst_port": 443,
+      "protocols": [
+        "ipv4",
+        "tcp",
+        "tls"
+      ],
+      "object_marking_refs": [
+        "marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,298 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ardex-data:metadata:1",
+  "title": "ARDEX repository metadata v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "metadata_id", "record_ref", "scope", "producer",
+    "handling", "enrichment", "provenance", "lifecycle"
+  ],
+  "properties": {
+    "schema_version": {"const": "ardex-data.metadata/1"},
+    "metadata_id": {"$ref": "urn:ardex-data:metadata:1#/$defs/uuid"},
+    "record_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/optionalRef"},
+    "scope": {
+      "type": "object", "additionalProperties": false,
+      "required": [
+        "namespace_id", "threat_actor_key", "campaign_key", "attack_key",
+        "campaign_id", "mode", "customer_id", "case_id", "context_ref"
+      ],
+      "properties": {
+        "namespace_id": {"$ref": "urn:ardex-data:metadata:1#/$defs/uuid"},
+        "threat_actor_key": {"$ref": "urn:ardex-data:metadata:1#/$defs/actorKey"},
+        "campaign_key": {"anyOf": [{"$ref": "urn:ardex-data:metadata:1#/$defs/campaignKey"}, {"type": "null"}]},
+        "attack_key": {"anyOf": [{"$ref": "urn:ardex-data:metadata:1#/$defs/attackKey"}, {"type": "null"}]},
+        "campaign_id": {"anyOf": [{"$ref": "urn:ardex-data:metadata:1#/$defs/uuid"}, {"type": "null"}]},
+        "mode": {"enum": ["learning", "training", "operation", null]},
+        "customer_id": {"$ref": "urn:ardex-data:metadata:1#/$defs/optionalRef"},
+        "case_id": {"$ref": "urn:ardex-data:metadata:1#/$defs/optionalRef"},
+        "context_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/optionalRef"}
+      }
+    },
+    "producer": {
+      "type": "object", "additionalProperties": false,
+      "required": ["role", "identity_ref", "instance_id", "coordination_context_ref"],
+      "properties": {
+        "role": {
+          "enum": [
+            "threat-intelligence", "vulnerability-management", "detection",
+            "investigation", "response", "command-and-control", "risk-evaluation",
+            "victim-profiler", "deception", "registry-service", "evidence-service",
+            "approval-service", "execution-service", "audit-service",
+            "independent-validator", "projection-publisher", "human-reviewer",
+            "promotion-service"
+          ]
+        },
+        "identity_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+        "instance_id": {"$ref": "urn:ardex-data:metadata:1#/$defs/uuid"},
+        "coordination_context_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"}
+      }
+    },
+    "handling": {
+      "type": "object", "additionalProperties": false,
+      "required": [
+        "classification", "policy_ref", "tlp", "pap", "additional_restriction_refs",
+        "permitted_recipient_refs", "permitted_processing_refs", "retention_ref",
+        "legal_hold_ref"
+      ],
+      "properties": {
+        "classification": {"enum": ["public", "internal", "confidential", "restricted"]},
+        "policy_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+        "tlp": {
+          "allOf": [
+            {"$ref": "urn:ardex-data:metadata:1#/$defs/marking"},
+            {"properties": {"effective_label": {
+              "enum": ["TLP:CLEAR", "TLP:GREEN", "TLP:AMBER", "TLP:AMBER+STRICT", "TLP:RED", null]
+            }}}
+          ]
+        },
+        "pap": {
+          "allOf": [
+            {"$ref": "urn:ardex-data:metadata:1#/$defs/marking"},
+            {"properties": {"effective_label": {
+              "enum": ["PAP:CLEAR", "PAP:WHITE", "PAP:GREEN", "PAP:AMBER", "PAP:RED", null]
+            }}}
+          ]
+        },
+        "additional_restriction_refs": {"$ref": "urn:ardex-data:metadata:1#/$defs/refs"},
+        "permitted_recipient_refs": {"$ref": "urn:ardex-data:metadata:1#/$defs/refs"},
+        "permitted_processing_refs": {"$ref": "urn:ardex-data:metadata:1#/$defs/refs"},
+        "retention_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+        "legal_hold_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/optionalRef"}
+      }
+    },
+    "enrichment": {
+      "type": "object", "additionalProperties": false,
+      "required": ["attack", "capec", "d3fend"],
+      "properties": {
+        "attack": {"$ref": "urn:ardex-data:metadata:1#/$defs/assessment"},
+        "capec": {"$ref": "urn:ardex-data:metadata:1#/$defs/assessment"},
+        "d3fend": {"$ref": "urn:ardex-data:metadata:1#/$defs/assessment"}
+      }
+    },
+    "provenance": {
+      "type": "object", "additionalProperties": false,
+      "required": ["source_refs", "evidence_refs", "derived_from", "created_at", "time_policy_ref"],
+      "properties": {
+        "source_refs": {"$ref": "urn:ardex-data:metadata:1#/$defs/refs"},
+        "evidence_refs": {"$ref": "urn:ardex-data:metadata:1#/$defs/refs"},
+        "derived_from": {"$ref": "urn:ardex-data:metadata:1#/$defs/refs"},
+        "created_at": {"$ref": "urn:ardex-data:metadata:1#/$defs/utcTimestamp"},
+        "time_policy_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/optionalRef"}
+      }
+    },
+    "lifecycle": {
+      "type": "object", "additionalProperties": false,
+      "required": ["temporary", "confirmation", "confirmation_ref", "supersedes"],
+      "properties": {
+        "temporary": {"type": "boolean"},
+        "confirmation": {"enum": ["unconfirmed", "confirmed", "retracted"]},
+        "confirmation_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/optionalRef"},
+        "supersedes": {"anyOf": [{"$ref": "urn:ardex-data:metadata:1#/$defs/uuid"}, {"type": "null"}]}
+      },
+      "if": {"properties": {"confirmation": {"const": "confirmed"}}},
+      "then": {"properties": {"confirmation_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"}}}
+    }
+  },
+  "$defs": {
+    "ref": {"type": "string", "minLength": 1, "maxLength": 512},
+    "optionalRef": {"anyOf": [{"$ref": "urn:ardex-data:metadata:1#/$defs/ref"}, {"type": "null"}]},
+    "refs": {"type": "array", "uniqueItems": true, "items": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"}},
+    "uuid": {
+      "type": "string", "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "gitCommit": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+    "utcTimestamp": {"type": "string", "format": "date-time", "pattern": "Z$"},
+    "relativePath": {
+      "type": "string", "minLength": 1, "maxLength": 200,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*$"
+    },
+    "actorKey": {"type": "string", "pattern": "^ta(?:00[1-9]|0[1-9][0-9]|[1-9][0-9]{2,})$"},
+    "campaignKey": {
+      "type": "string",
+      "pattern": "^ta(?:00[1-9]|0[1-9][0-9]|[1-9][0-9]{2,})-campaign(?:00[1-9]|0[1-9][0-9]|[1-9][0-9]{2,})$"
+    },
+    "attackKey": {
+      "type": "string",
+      "pattern": "^ta(?:00[1-9]|0[1-9][0-9]|[1-9][0-9]{2,})-campaign(?:00[1-9]|0[1-9][0-9]|[1-9][0-9]{2,})-attack(?:00[1-9]|0[1-9][0-9]|[1-9][0-9]{2,})$"
+    },
+    "instanceKey": {"type": "string", "pattern": "^ardex(?:00[1-9]|0[1-9][0-9]|[1-9][0-9]{2,})$"},
+    "contributorKey": {
+      "type": "string", "minLength": 1, "maxLength": 64,
+      "pattern": "^(?!main$)(?!registry-main$)(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9](?:[a-z0-9._-]*[a-z0-9_-])?$"
+    },
+    "workerBranch": {
+      "type": "string", "maxLength": 240,
+      "pattern": "^ta[0-9]{3,}-campaign[0-9]{3,}-attack[0-9]{3,}-(?!main$)(?!registry-main$)(?!.*\\.\\.)(?!.*\\.lock$)[a-z0-9](?:[a-z0-9._-]*[a-z0-9_-])?$"
+    },
+    "attackMainBranch": {
+      "type": "string", "maxLength": 240,
+      "pattern": "^ta[0-9]{3,}-campaign[0-9]{3,}-attack[0-9]{3,}-main$"
+    },
+    "marking": {
+      "type": "object", "additionalProperties": false,
+      "required": [
+        "status", "source_markings", "source_marking_absence", "profile_ref",
+        "effective_label", "effective_restriction_refs", "permission_refs"
+      ],
+      "properties": {
+        "status": {"enum": ["known", "unknown", "conflicting"]},
+        "source_markings": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["label", "profile_ref", "source_ref", "assigning_authority_ref"],
+            "properties": {
+              "label": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+              "profile_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+              "source_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+              "assigning_authority_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"}
+            }
+          }
+        },
+        "source_marking_absence": {"$ref": "urn:ardex-data:metadata:1#/$defs/optionalRef"},
+        "profile_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/optionalRef"},
+        "effective_label": {"type": ["string", "null"]},
+        "effective_restriction_refs": {"$ref": "urn:ardex-data:metadata:1#/$defs/refs"},
+        "permission_refs": {"$ref": "urn:ardex-data:metadata:1#/$defs/refs"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "known"}}},
+          "then": {
+            "properties": {
+              "profile_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+              "effective_label": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+              "effective_restriction_refs": {"minItems": 1},
+              "permission_refs": {"minItems": 1}
+            }
+          },
+          "else": {"properties": {"effective_label": {"type": "null"}}}
+        },
+        {
+          "if": {"properties": {"source_markings": {"maxItems": 0}}},
+          "then": {"properties": {"source_marking_absence": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"}}}
+        }
+      ]
+    },
+    "assessment": {
+      "type": "object", "additionalProperties": false,
+      "required": [
+        "mapping_status", "entries", "reason", "gap_owner_ref", "review_ref",
+        "mapping_confidence", "confidence_basis"
+      ],
+      "properties": {
+        "mapping_status": {"enum": ["mapped", "unknown"]},
+        "entries": {
+          "type": "array", "uniqueItems": true,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": [
+              "external_id", "label", "source_object_id", "catalog_ref",
+              "catalog_sha256", "domain_or_type", "entry_version", "lifecycle",
+              "rationale", "supporting_refs"
+            ],
+            "properties": {
+              "external_id": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+              "label": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+              "source_object_id": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+              "catalog_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+              "catalog_sha256": {"$ref": "urn:ardex-data:metadata:1#/$defs/sha256"},
+              "domain_or_type": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+              "entry_version": {"$ref": "urn:ardex-data:metadata:1#/$defs/optionalRef"},
+              "lifecycle": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+              "rationale": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+              "supporting_refs": {"allOf": [{"$ref": "urn:ardex-data:metadata:1#/$defs/refs"}, {"minItems": 1}]}
+            }
+          }
+        },
+        "reason": {"$ref": "urn:ardex-data:metadata:1#/$defs/optionalRef"},
+        "gap_owner_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/optionalRef"},
+        "review_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/optionalRef"},
+        "mapping_confidence": {"enum": ["low", "medium", "high", "unknown"]},
+        "confidence_basis": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"}
+      },
+      "if": {"properties": {"mapping_status": {"const": "mapped"}}},
+      "then": {
+        "properties": {
+          "entries": {"minItems": 1},
+          "review_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"}
+        }
+      },
+      "else": {
+        "properties": {
+          "entries": {"maxItems": 0},
+          "reason": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+          "gap_owner_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"}
+        }
+      }
+    },
+    "missionMetadata": {
+      "allOf": [
+        {"$ref": "urn:ardex-data:metadata:1"},
+        {
+          "properties": {
+            "scope": {
+              "properties": {
+                "campaign_key": {"$ref": "urn:ardex-data:metadata:1#/$defs/campaignKey"},
+                "attack_key": {"$ref": "urn:ardex-data:metadata:1#/$defs/attackKey"},
+                "campaign_id": {"$ref": "urn:ardex-data:metadata:1#/$defs/uuid"},
+                "mode": {"enum": ["learning", "training", "operation"]},
+                "customer_id": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+                "case_id": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+                "context_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"}
+              }
+            },
+            "provenance": {"properties": {"time_policy_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"}}}
+          }
+        }
+      ]
+    },
+    "promotableMetadata": {
+      "allOf": [
+        {"$ref": "urn:ardex-data:metadata:1#/$defs/missionMetadata"},
+        {
+          "properties": {
+            "lifecycle": {
+              "properties": {
+                "temporary": {"const": false},
+                "confirmation": {"const": "confirmed"}
+              }
+            },
+            "handling": {
+              "properties": {
+                "tlp": {"properties": {"status": {"const": "known"}}},
+                "pap": {"properties": {"status": {"const": "known"}}},
+                "permitted_recipient_refs": {"minItems": 1},
+                "permitted_processing_refs": {"minItems": 1}
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

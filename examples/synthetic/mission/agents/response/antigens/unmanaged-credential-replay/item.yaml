@@ -1,0 +1,123 @@
+schema_version: ardex-data.lifecycle-item/1
+previous_sha256: null
+dna_revision_refs:
+- agents/investigation/dna/credential-phish-to-mail/76de14b1-d281-47aa-b29a-796f1ff2e68d/dna.yaml
+antigen_refs: []
+posture_item_refs:
+- evict-finance-session
+targets: []
+item_id: 372aa1a5-11a0-445f-8b19-542219d7a9cd
+item_key: unmanaged-credential-replay
+item_kind: kill-chain-antigen
+revision: 1
+name: Break credential replay from unmanaged networks
+description_ref: agents/response/antigens/unmanaged-credential-replay/antigen.md
+status: designed
+category: null
+mitigates:
+  stix_refs:
+  - attack-pattern--b7f112ec-a144-4ed6-a970-d432dd0cad48
+  dna_node_refs:
+  - replay
+  - collect
+infrastructure_keys: []
+platform_keys: []
+test:
+  expected_attacker_behavior: Replay from an unmanaged network is refused or challenged.
+  legitimate_activity_refs:
+  - finance-morning-login
+  outcome: not-tested
+  test_refs: []
+stix_refs:
+- course-of-action--f79ec224-143b-4215-a7c4-188bec17f028
+updated_at: '2025-03-03T13:00:00Z'
+artifacts: []
+deployment:
+  proposal_refs: []
+  release_refs: []
+  execution_refs: []
+metadata:
+  schema_version: ardex-data.metadata/1
+  metadata_id: 1d80b19b-02a0-4ccd-9e3d-675dce7bd394
+  record_ref: agents/response/antigens/unmanaged-credential-replay/item.yaml
+  scope:
+    namespace_id: 6f1c2a3b-4d5e-4f60-8a71-92b3c4d5e6f7
+    threat_actor_key: ta001
+    campaign_key: ta001-campaign001
+    attack_key: ta001-campaign001-attack001
+    campaign_id: 0b7c1d2e-3f40-4a51-9b62-c7d8e9f0a1b2
+    mode: learning
+    customer_id: registry/customers/synthetic-victim.yaml
+    case_id: cases/synthetic-case-001
+    context_ref: contexts/ta001-campaign001-attack001.yaml
+  producer:
+    role: response
+    identity_ref: registry/identities/response.yaml
+    instance_id: 6e4af4df-2cfe-400f-b03e-4ac3e5f5b47f
+    coordination_context_ref: contexts/ta001-campaign001-attack001.yaml
+  handling:
+    classification: internal
+    policy_ref: policies/handling.yaml
+    tlp:
+      status: known
+      source_markings: []
+      source_marking_absence: Synthetic learning fixture; markings assigned by the
+        fixture author.
+      profile_ref: policies/handling-profile.yaml
+      effective_label: TLP:AMBER
+      effective_restriction_refs:
+      - policies/handling-profile.yaml#TLP:AMBER
+      permission_refs:
+      - policies/handling-profile.yaml#synthetic-learning
+    pap:
+      status: known
+      source_markings: []
+      source_marking_absence: Synthetic learning fixture; markings assigned by the
+        fixture author.
+      profile_ref: policies/handling-profile.yaml
+      effective_label: PAP:AMBER
+      effective_restriction_refs:
+      - policies/handling-profile.yaml#PAP:AMBER
+      permission_refs:
+      - policies/handling-profile.yaml#synthetic-learning
+    additional_restriction_refs: []
+    permitted_recipient_refs: []
+    permitted_processing_refs: []
+    retention_ref: policies/retention.yaml
+    legal_hold_ref: null
+  enrichment:
+    attack:
+      mapping_status: unknown
+      entries: []
+      reason: Mapping recorded on the STIX objects.
+      gap_owner_ref: registry/identities/threat-intelligence.yaml
+      review_ref: null
+      mapping_confidence: unknown
+      confidence_basis: Not assessed in this synthetic record.
+    capec:
+      mapping_status: unknown
+      entries: []
+      reason: Mapping recorded on the STIX objects.
+      gap_owner_ref: registry/identities/threat-intelligence.yaml
+      review_ref: null
+      mapping_confidence: unknown
+      confidence_basis: Not assessed in this synthetic record.
+    d3fend:
+      mapping_status: unknown
+      entries: []
+      reason: Mapping recorded on the STIX objects.
+      gap_owner_ref: registry/identities/threat-intelligence.yaml
+      review_ref: null
+      mapping_confidence: unknown
+      confidence_basis: Not assessed in this synthetic record.
+  provenance:
+    source_refs: []
+    evidence_refs: []
+    derived_from: []
+    created_at: '2025-03-04T09:00:00Z'
+    time_policy_ref: policies/time.yaml
+  lifecycle:
+    temporary: false
+    confirmation: unconfirmed
+    confirmation_ref: null
+    supersedes: null

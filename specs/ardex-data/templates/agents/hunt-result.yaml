@@ -1,0 +1,14 @@
+template_only: true
+record_type: hunt-result
+run_id: null
+hunt_ref: null
+dna_revision_ref: null
+executed_queries: []         # {platform_key, query_ref, data_window, record_count}
+matched_nodes: []
+partial_nodes: []
+contradicted_nodes: []
+benign_explanations: []
+new_element_refs: []
+coverage_limits: []
+result: null                 # matched | partial | contradicted | benign | inconclusive
+metadata: null

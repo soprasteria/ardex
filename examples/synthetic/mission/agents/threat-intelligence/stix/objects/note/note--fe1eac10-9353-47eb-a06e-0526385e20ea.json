@@ -1,0 +1,28 @@
+{
+  "type": "bundle",
+  "id": "bundle--20a0995c-08a3-425f-8519-3df0e1d277ee",
+  "objects": [
+    {
+      "type": "note",
+      "spec_version": "2.1",
+      "id": "note--fe1eac10-9353-47eb-a06e-0526385e20ea",
+      "created_by_ref": "identity--7907f34f-6892-432b-be07-fd5dfc9df3ce",
+      "created": "2025-03-04T09:00:00.000Z",
+      "modified": "2025-03-04T09:00:00.000Z",
+      "abstract": "suspicious: phishing link opened, credential capture unproven",
+      "content": "The link was opened. Whether credentials were typed is not observed.",
+      "authors": [
+        "investigation"
+      ],
+      "object_refs": [
+        "observed-data--8815cb23-e004-4fc5-ac04-3f517cf7ce20"
+      ],
+      "labels": [
+        "qualification:suspicious"
+      ],
+      "object_marking_refs": [
+        "marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421"
+      ]
+    }
+  ]
+}

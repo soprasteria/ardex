@@ -1,0 +1,378 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ardex-data:exchange-request:1",
+  "title": "Request from one role to another through storage",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "request_id",
+    "supersedes",
+    "kind",
+    "from_role",
+    "to_role",
+    "subject_refs",
+    "question",
+    "decision_consumer",
+    "context_refs",
+    "scope",
+    "priority",
+    "priority_rationale",
+    "needed_by",
+    "acceptance_criteria",
+    "expected_products",
+    "hunt",
+    "handover",
+    "created_at",
+    "metadata"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "ardex-data.exchange-request/1"
+    },
+    "request_id": {
+      "$ref": "urn:ardex-data:metadata:1#/$defs/uuid"
+    },
+    "supersedes": {
+      "$ref": "urn:ardex-data:metadata:1#/$defs/optionalRef"
+    },
+    "kind": {
+      "enum": [
+        "information-need",
+        "context",
+        "qualification",
+        "hunt",
+        "detection",
+        "exposure",
+        "risk",
+        "countermeasure",
+        "validation",
+        "deception",
+        "prioritization",
+        "challenge",
+        "handover"
+      ]
+    },
+    "from_role": {
+      "enum": [
+        "victim-profiler",
+        "investigation",
+        "detection",
+        "threat-intelligence",
+        "vulnerability-management",
+        "response",
+        "risk-evaluation",
+        "deception",
+        "command-and-control"
+      ]
+    },
+    "to_role": {
+      "enum": [
+        "victim-profiler",
+        "investigation",
+        "detection",
+        "threat-intelligence",
+        "vulnerability-management",
+        "response",
+        "risk-evaluation",
+        "deception",
+        "command-and-control"
+      ]
+    },
+    "subject_refs": {
+      "$ref": "urn:ardex-data:metadata:1#/$defs/refs"
+    },
+    "question": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+    },
+    "decision_consumer": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "context_refs": {
+      "$ref": "urn:ardex-data:metadata:1#/$defs/refs"
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "infrastructure_keys",
+        "platform_keys",
+        "period",
+        "unwatched"
+      ],
+      "properties": {
+        "infrastructure_keys": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "platform_keys": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "period": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "start",
+            "end"
+          ],
+          "properties": {
+            "start": {
+              "anyOf": [
+                {
+                  "$ref": "urn:ardex-data:metadata:1#/$defs/utcTimestamp"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "end": {
+              "anyOf": [
+                {
+                  "$ref": "urn:ardex-data:metadata:1#/$defs/utcTimestamp"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "unwatched": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "priority": {
+      "enum": [
+        "urgent",
+        "high",
+        "normal",
+        "low"
+      ]
+    },
+    "priority_rationale": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "needed_by": {
+      "$ref": "urn:ardex-data:metadata:1#/$defs/utcTimestamp"
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "expected_products": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "hunt": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "behavior",
+            "telemetry_prerequisites",
+            "expected_signal",
+            "query_refs"
+          ],
+          "properties": {
+            "behavior": {
+              "type": "string",
+              "minLength": 1
+            },
+            "telemetry_prerequisites": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1
+            },
+            "expected_signal": {
+              "type": "string",
+              "minLength": 1
+            },
+            "query_refs": {
+              "$ref": "urn:ardex-data:metadata:1#/$defs/refs"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "handover": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "current_lead_role",
+            "proposed_lead_role",
+            "state_summary",
+            "open_items"
+          ],
+          "properties": {
+            "current_lead_role": {
+              "enum": [
+                "victim-profiler",
+                "investigation",
+                "detection",
+                "threat-intelligence",
+                "vulnerability-management",
+                "response",
+                "risk-evaluation",
+                "deception",
+                "command-and-control"
+              ]
+            },
+            "proposed_lead_role": {
+              "enum": [
+                "victim-profiler",
+                "investigation",
+                "detection",
+                "threat-intelligence",
+                "vulnerability-management",
+                "response",
+                "risk-evaluation",
+                "deception",
+                "command-and-control"
+              ]
+            },
+            "state_summary": {
+              "type": "string",
+              "minLength": 1
+            },
+            "open_items": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "urn:ardex-data:metadata:1#/$defs/utcTimestamp"
+    },
+    "metadata": {
+      "$ref": "urn:ardex-data:metadata:1#/$defs/missionMetadata"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "hunt"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "to_role": {
+            "const": "detection"
+          },
+          "hunt": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "handover"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "handover": {
+            "type": "object"
+          },
+          "subject_refs": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "challenge"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "subject_refs": {
+            "minItems": 1
+          },
+          "context_refs": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "prioritization"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "to_role": {
+            "const": "command-and-control"
+          }
+        }
+      }
+    }
+  ]
+}

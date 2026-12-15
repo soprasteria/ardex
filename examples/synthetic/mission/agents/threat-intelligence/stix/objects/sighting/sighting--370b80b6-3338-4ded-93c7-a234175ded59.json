@@ -1,0 +1,27 @@
+{
+  "type": "bundle",
+  "id": "bundle--b75f720f-2fa7-4089-a9ee-d2b62bbd0abd",
+  "objects": [
+    {
+      "type": "sighting",
+      "spec_version": "2.1",
+      "id": "sighting--370b80b6-3338-4ded-93c7-a234175ded59",
+      "created_by_ref": "identity--7907f34f-6892-432b-be07-fd5dfc9df3ce",
+      "created": "2025-03-04T09:00:00.000Z",
+      "modified": "2025-03-04T09:00:00.000Z",
+      "sighting_of_ref": "indicator--8f506f48-6c2d-4b61-9375-be76d264977c",
+      "first_seen": "2025-03-03T09:00:00Z",
+      "last_seen": "2025-03-03T09:40:00Z",
+      "count": 4,
+      "observed_data_refs": [
+        "observed-data--996eaf3f-0dc5-430f-bd8a-18584ba1fb8f"
+      ],
+      "where_sighted_refs": [
+        "identity--1f2b562f-b530-4d19-b3b6-0c6f39858921"
+      ],
+      "object_marking_refs": [
+        "marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421"
+      ]
+    }
+  ]
+}

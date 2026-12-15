@@ -1,0 +1,15 @@
+{
+  "schema_version": "ardex.paperwork-session/1",
+  "actor": "ardex",
+  "campaign_id": "example-paperwork",
+  "session_id": "example-s01",
+  "run_id": "example-defense",
+  "mode": "example",
+  "classification": "public-synthetic",
+  "tlp": "TLP:CLEAR",
+  "pap": "PAP:CLEAR",
+  "profile_revision": "example-paperwork/1",
+  "project_revision": "example-project",
+  "reference_timezone": "UTC",
+  "source_at": "2026-12-05T00:00:00Z"
+}

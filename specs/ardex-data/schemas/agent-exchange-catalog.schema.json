@@ -1,0 +1,330 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ardex-data:agent-exchange-catalog:1",
+  "title": "Catalog of role objectives, standing tasks and data exchanges",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "triggers",
+    "exchanges",
+    "common_tasks",
+    "roles"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "ardex-data.agent-exchange-catalog/1"
+    },
+    "triggers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "continuous",
+        "on-event",
+        "scheduled",
+        "urgent"
+      ],
+      "properties": {
+        "continuous": {
+          "type": "string",
+          "minLength": 1
+        },
+        "on-event": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scheduled": {
+          "type": "string",
+          "minLength": 1
+        },
+        "urgent": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "exchanges": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "producer",
+          "product",
+          "path",
+          "consumers"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/exchangeId"
+          },
+          "producer": {
+            "enum": [
+              "victim-profiler",
+              "investigation",
+              "detection",
+              "threat-intelligence",
+              "vulnerability-management",
+              "response",
+              "risk-evaluation",
+              "deception",
+              "command-and-control",
+              "evidence-service",
+              "approval-service",
+              "execution-service",
+              "independent-validator",
+              "projection-publisher",
+              "every-role"
+            ]
+          },
+          "product": {
+            "type": "string",
+            "minLength": 1
+          },
+          "path": {
+            "type": "string",
+            "pattern": "^[a-z0-9<>/_-]+$"
+          },
+          "consumers": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "role",
+                "use"
+              ],
+              "properties": {
+                "role": {
+                  "enum": [
+                    "victim-profiler",
+                    "investigation",
+                    "detection",
+                    "threat-intelligence",
+                    "vulnerability-management",
+                    "response",
+                    "risk-evaluation",
+                    "deception",
+                    "command-and-control",
+                    "every-role"
+                  ]
+                },
+                "use": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "common_tasks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/task"
+      }
+    },
+    "roles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "victim-profiler",
+        "investigation",
+        "detection",
+        "threat-intelligence",
+        "vulnerability-management",
+        "response",
+        "risk-evaluation",
+        "deception",
+        "command-and-control"
+      ],
+      "properties": {
+        "victim-profiler": {
+          "$ref": "#/$defs/role"
+        },
+        "investigation": {
+          "$ref": "#/$defs/role"
+        },
+        "detection": {
+          "$ref": "#/$defs/role"
+        },
+        "threat-intelligence": {
+          "$ref": "#/$defs/role"
+        },
+        "vulnerability-management": {
+          "$ref": "#/$defs/role"
+        },
+        "response": {
+          "$ref": "#/$defs/role"
+        },
+        "risk-evaluation": {
+          "$ref": "#/$defs/role"
+        },
+        "deception": {
+          "$ref": "#/$defs/role"
+        },
+        "command-and-control": {
+          "$ref": "#/$defs/role"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "exchangeId": {
+      "type": "string",
+      "pattern": "^X-[0-9]{2}$"
+    },
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "trigger",
+        "consumes",
+        "produces",
+        "done_when"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^(COM|VP|INV|DET|TI|VM|RSP|RISK|DEC|C2)-T[0-9]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "trigger": {
+          "enum": [
+            "continuous",
+            "on-event",
+            "scheduled",
+            "urgent"
+          ]
+        },
+        "consumes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/exchangeId"
+          }
+        },
+        "produces": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/exchangeId"
+          }
+        },
+        "done_when": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "role": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "objective",
+        "outcome_measures",
+        "efficiency_measures",
+        "tasks",
+        "escalation"
+      ],
+      "properties": {
+        "objective": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outcome_measures": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "measure",
+              "counter_measure"
+            ],
+            "properties": {
+              "measure": {
+                "type": "string",
+                "minLength": 1
+              },
+              "counter_measure": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "efficiency_measures": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "tasks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/task"
+          }
+        },
+        "escalation": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "trigger",
+              "to",
+              "path"
+            ],
+            "properties": {
+              "trigger": {
+                "type": "string",
+                "minLength": 1
+              },
+              "to": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "enum": [
+                    "victim-profiler",
+                    "investigation",
+                    "detection",
+                    "threat-intelligence",
+                    "vulnerability-management",
+                    "response",
+                    "risk-evaluation",
+                    "deception",
+                    "command-and-control",
+                    "human-authority"
+                  ]
+                }
+              },
+              "path": {
+                "enum": [
+                  "urgent",
+                  "routine"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

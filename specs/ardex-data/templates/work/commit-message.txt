@@ -1,0 +1,7 @@
+data(<attack-key>): <specific change and reason>
+
+Lifecycle: <temporary/unconfirmed or confirmed, without implying execution>
+Artifacts: <permitted opaque artifact/revision IDs>
+Rationale: <concise explanation of why this logical change was needed>
+Read baseline: <pinned attack-main commit>
+Known gaps: <sanitized gap references, if applicable>

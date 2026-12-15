@@ -1,0 +1,15 @@
+{
+  "type": "bundle",
+  "id": "bundle--c98e4e17-f947-4855-b483-9c161b4bb9a6",
+  "objects": [
+    {
+      "type": "ipv4-addr",
+      "spec_version": "2.1",
+      "id": "ipv4-addr--8e1d2df2-2e96-510a-8918-11d1383c0f19",
+      "value": "192.0.2.50",
+      "object_marking_refs": [
+        "marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421"
+      ]
+    }
+  ]
+}

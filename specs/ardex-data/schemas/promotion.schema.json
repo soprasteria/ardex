@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ardex-data:promotion:1",
+  "title": "Confirmed artifact selection for an attack-main promotion",
+  "type": "object", "additionalProperties": false,
+  "required": [
+    "schema_version", "promotion_id", "attack_key", "source_branch",
+    "source_commit", "target_branch", "expected_target_commit", "policy_commit",
+    "selection", "dependency_refs", "review_ref", "history_check_ref", "metadata"
+  ],
+  "properties": {
+    "schema_version": {"const": "ardex-data.promotion/1"},
+    "promotion_id": {"$ref": "urn:ardex-data:metadata:1#/$defs/uuid"},
+    "attack_key": {"$ref": "urn:ardex-data:metadata:1#/$defs/attackKey"},
+    "source_branch": {"$ref": "urn:ardex-data:metadata:1#/$defs/workerBranch"},
+    "source_commit": {"$ref": "urn:ardex-data:metadata:1#/$defs/gitCommit"},
+    "target_branch": {"$ref": "urn:ardex-data:metadata:1#/$defs/attackMainBranch"},
+    "expected_target_commit": {"$ref": "urn:ardex-data:metadata:1#/$defs/gitCommit"},
+    "policy_commit": {"$ref": "urn:ardex-data:metadata:1#/$defs/gitCommit"},
+    "selection": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": [
+          "artifact_id", "manifest_path", "manifest_sha256", "payload_sha256",
+          "metadata_id", "confirmation_ref", "temporary", "confirmation", "change"
+        ],
+        "properties": {
+          "artifact_id": {"$ref": "urn:ardex-data:metadata:1#/$defs/uuid"},
+          "manifest_path": {"$ref": "urn:ardex-data:metadata:1#/$defs/relativePath"},
+          "manifest_sha256": {"$ref": "urn:ardex-data:metadata:1#/$defs/sha256"},
+          "payload_sha256": {"$ref": "urn:ardex-data:metadata:1#/$defs/sha256"},
+          "metadata_id": {"$ref": "urn:ardex-data:metadata:1#/$defs/uuid"},
+          "confirmation_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+          "temporary": {"const": false},
+          "confirmation": {"const": "confirmed"},
+          "change": {"enum": ["add", "supersede", "retract"]}
+        }
+      }
+    },
+    "dependency_refs": {"$ref": "urn:ardex-data:metadata:1#/$defs/refs"},
+    "review_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+    "history_check_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+    "metadata": {"$ref": "urn:ardex-data:metadata:1#/$defs/promotableMetadata"}
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "type": "bundle",
+  "id": "bundle--a07a8993-611f-41d7-8445-e68454dbe5af",
+  "objects": [
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--e88984bb-51e3-477c-8684-3c71a5d56b7b",
+      "created_by_ref": "identity--7907f34f-6892-432b-be07-fd5dfc9df3ce",
+      "created": "2025-03-04T09:00:00.000Z",
+      "modified": "2025-03-04T09:00:00.000Z",
+      "relationship_type": "related-to",
+      "source_ref": "incident--d4191834-7145-42dc-b3e5-d8a6ab386c9b",
+      "target_ref": "campaign--3dc260b2-4720-42d9-857b-d930b02f2383",
+      "object_marking_refs": [
+        "marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421"
+      ]
+    }
+  ]
+}

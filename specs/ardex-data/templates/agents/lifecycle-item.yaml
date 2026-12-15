@@ -1,0 +1,35 @@
+# Unbound blueprint for schemas/lifecycle-item.schema.json: detection.yaml,
+# posture item.yaml, antigen item.yaml or kit.yaml. Fails validation by design.
+template_only: true
+schema_version: ardex-data.lifecycle-item/1
+item_id: null
+item_key: null
+item_kind: null              # detection | posture-item | kill-chain-antigen | security-kit
+revision: null
+previous_sha256: null
+name: null
+description_ref: null        # detection.md, item.md, antigen.md or kit.md
+status: null                 # todo | designed | developed | deployed | tested
+category: null               # posture items: response-plan | playbook | script | configuration | command | patch | detection-content | hardening | procedure
+mitigates:
+  stix_refs: []              # attacker attack-pattern, malware, tool, infrastructure, indicator IDs
+  dna_node_refs: []
+dna_revision_refs: []
+antigen_refs: []
+posture_item_refs: []
+infrastructure_keys: []
+platform_keys: []
+artifacts: []
+deployment:
+  proposal_refs: []
+  release_refs: []
+  execution_refs: []
+test:
+  expected_attacker_behavior: null
+  legitimate_activity_refs: []
+  outcome: null              # not-tested | passed-within-scope | failed | inconclusive | blocked
+  test_refs: []
+targets: []                  # kits only: target_ref, status, test_outcome, execution_refs, test_refs
+stix_refs: []
+updated_at: null
+metadata: null

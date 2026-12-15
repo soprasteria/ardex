@@ -1,0 +1,12 @@
+template_only: true
+record_type: lifecycle-transition
+transition_id: null
+item_ref: null
+from_status: null
+to_status: null
+reason: null
+evidence_refs: []            # receipts or test refs justifying the new status
+decided_by: null
+decided_at: null
+activity_event_ref: null
+metadata: null

@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ardex-data:policy:1",
+  "title": "ARDEX data repository policy v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema", "schema_version", "status", "agent_entrypoint", "required_documents",
+    "data_only", "threat_actors_per_repository", "main", "registry", "branches",
+    "reads", "writes", "promotion", "handling", "paths", "schemas",
+    "standards_lock", "implementation"
+  ],
+  "properties": {
+    "$schema": {"const": "schemas/repository-policy.schema.json"},
+    "schema_version": {"const": "ardex-data.policy/1"},
+    "status": {"const": "scaffold"},
+    "agent_entrypoint": {"const": "AGENTS.md"},
+    "required_documents": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": {"$ref": "urn:ardex-data:metadata:1#/$defs/relativePath"}
+    },
+    "data_only": {"const": true},
+    "threat_actors_per_repository": {"const": 1},
+    "main": {
+      "const": {
+        "branch": "main",
+        "purpose": "rules-structure-templates-only",
+        "operational_data_allowed": false,
+        "data_branch_ancestry_allowed": false
+      }
+    },
+    "registry": {
+      "const": {
+        "branch": "registry-main",
+        "created_from": "main",
+        "purpose": "identity-allocation-and-ownership-only",
+        "allocation": "serialized-compare-and-set",
+        "reuse_ids": false
+      }
+    },
+    "branches": {
+      "type": "object", "additionalProperties": false,
+      "required": ["attack_main", "worker", "promotion"],
+      "properties": {
+        "attack_main": {
+          "const": {
+            "template": "{attack_key}-main",
+            "created_from": "main",
+            "allow_potential_attack": true
+          }
+        },
+        "worker": {
+          "type": "object", "additionalProperties": false,
+          "required": [
+            "template", "created_from", "username_preferred", "fallback_template",
+            "fallback_on", "exclusive_instance_ownership"
+          ],
+          "properties": {
+            "template": {"const": "{attack_key}-{contributor_key}"},
+            "created_from": {"const": "{attack_key}-main"},
+            "username_preferred": {"const": true},
+            "fallback_template": {"const": "ardex{sequence:03d}"},
+            "fallback_on": {
+              "const": [
+                "username-unavailable", "username-unverified",
+                "username-unsafe-or-reserved",
+                "username-already-owned-by-another-instance"
+              ]
+            },
+            "exclusive_instance_ownership": {"const": true}
+          }
+        },
+        "promotion": {
+          "const": {
+            "template": "promote/{attack_key}/{promotion_id}",
+            "created_from": "{attack_key}-main"
+          }
+        }
+      }
+    },
+    "reads": {
+      "const": {
+        "preferred": "attack-main",
+        "own_worker_overlay": "explicit-and-labelled-unconfirmed",
+        "other_worker_drafts": "denied-by-default"
+      }
+    },
+    "writes": {
+      "const": {
+        "destination": "owned-worker-branch",
+        "commit_after": "every-logical-data-change",
+        "include_temporary_data": true,
+        "explanatory_commit_message": true,
+        "staging": "explicit-path-allowlist",
+        "commit_failure": "preserve-work-pause-writes-report",
+        "automatic_push_authorization": false
+      }
+    },
+    "promotion": {
+      "const": {
+        "eligible": "confirmed-non-temporary-authorized",
+        "method": "selected-snapshot-on-clean-attack-main-history",
+        "include_approved_dependencies": true,
+        "merge_worker_history": false,
+        "expected_target_commit_required": true,
+        "conflict_resolution": "explicit-record-owner-review"
+      }
+    },
+    "handling": {
+      "const": {
+        "metadata_required_for_temporary_data": true,
+        "raw_evidence_transformation": "forbidden",
+        "real_evidence_storage": "external-protected-evidence-service",
+        "git_raw_evidence": "approved-public-or-synthetic-only",
+        "unknown_markings": "block-dependent-use",
+        "branches_are_access_controls": false,
+        "execution_from_repository": "forbidden",
+        "training_mode": {
+          "decision": "owner-2026-12-12",
+          "applies_to_mode": "training",
+          "effective_tlp": "TLP:GREEN",
+          "confidential_data": false,
+          "unmarked_tlp": "TLP:GREEN",
+          "missing_pap": "PAP:CLEAR",
+          "explicit_pap": "unchanged",
+          "other_modes": "unchanged"
+        }
+      }
+    },
+    "paths": {
+      "type": "object",
+      "required": [
+        "registry", "context", "evidence", "processed", "knowledge", "actions",
+        "agents", "work", "indexes", "promotions", "audit"
+      ],
+      "additionalProperties": {"$ref": "urn:ardex-data:metadata:1#/$defs/relativePath"}
+    },
+    "schemas": {
+      "type": "object",
+      "required": ["metadata", "identity", "artifact", "branch_owner", "promotion"],
+      "additionalProperties": {"$ref": "urn:ardex-data:metadata:1#/$defs/relativePath"}
+    },
+    "standards_lock": {"const": "references/sources.lock.yaml"},
+    "implementation": {
+      "const": {
+        "runtime_adapter_installed": false,
+        "git_server_controls_configured": false,
+        "automatic_committer_installed": false
+      }
+    }
+  }
+}

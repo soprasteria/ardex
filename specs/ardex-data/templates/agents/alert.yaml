@@ -1,0 +1,14 @@
+template_only: true
+record_type: alert
+alert_id: null
+detection_ref: null
+source_alert_id: null
+source_clock_time: null
+received_at: null
+evidence_manifest_ref: null  # raw alert preserved as evidence
+infrastructure_key: null
+platform_key: null
+observed_element_refs: []
+stix_sighting_ref: null
+triage_state: null           # new | correlated | closed
+metadata: null

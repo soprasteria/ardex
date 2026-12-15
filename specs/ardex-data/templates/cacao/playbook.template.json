@@ -1,0 +1,32 @@
+{
+  "type": "playbook",
+  "spec_version": "cacao-2.0",
+  "id": null,
+  "name": null,
+  "description": null,
+  "created_by": null,
+  "created": null,
+  "modified": null,
+  "playbook_types": [],
+  "playbook_activities": [],
+  "workflow_start": null,
+  "workflow": {
+    "<start-id>": {
+      "type": "start",
+      "on_completion": null
+    },
+    "<action-id>": {
+      "type": "action",
+      "name": null,
+      "commands": [],
+      "agent": null,
+      "on_completion": null
+    },
+    "<end-id>": {
+      "type": "end"
+    }
+  },
+  "agent_definitions": {},
+  "markings": [],
+  "data_marking_definitions": {}
+}

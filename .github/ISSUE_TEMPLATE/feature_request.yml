@@ -1,0 +1,44 @@
+name: Feature or Antigen Kit proposal
+description: Propose a new defensive antigen kit, synthetic scenario, LLM CLI recipe, or framework improvement
+title: "[Proposal]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ARDEX is a defensive agentic AI framework for authorized environments.
+        Proposals must remain strictly defensive and use public synthetic examples only.
+  - type: dropdown
+    id: category
+    attributes:
+      label: Proposal type
+      options:
+        - New Terraform / Ansible Defensive Antigen Kit
+        - New Synthetic Attack-Path Scenario
+        - LLM CLI Prompt Playbook / Adapter
+        - Specialist Agent / Taxonomy / STIX 2.1 Improvement
+        - Read-Only Console / Local CLI Enhancement
+        - Architecture / Roadmap Proposal
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Defensive objective & threat behavior addressed
+      description: What adversary behavior or defensive gap does this address (e.g., ATT&CK/CAPEC behavior, D3FEND mitigation)?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed design
+      description: Describe the proposed files, synthetic examples, business-continuity checks, and approval boundaries.
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Scope & safety confirmation
+      options:
+        - label: This proposal stays strictly defensive, preserves human approval gates, and contains no confidential data or offensive payloads.
+          required: true

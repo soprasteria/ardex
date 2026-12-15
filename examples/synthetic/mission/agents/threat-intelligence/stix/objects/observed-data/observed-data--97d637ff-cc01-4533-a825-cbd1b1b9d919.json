@@ -1,0 +1,25 @@
+{
+  "type": "bundle",
+  "id": "bundle--2a18eade-2c6a-41f3-a373-60562908d480",
+  "objects": [
+    {
+      "type": "observed-data",
+      "spec_version": "2.1",
+      "id": "observed-data--97d637ff-cc01-4533-a825-cbd1b1b9d919",
+      "created_by_ref": "identity--7907f34f-6892-432b-be07-fd5dfc9df3ce",
+      "created": "2025-03-04T09:00:00.000Z",
+      "modified": "2025-03-04T09:00:00.000Z",
+      "first_observed": "2025-03-03T10:05:00Z",
+      "last_observed": "2025-03-03T10:30:00Z",
+      "number_observed": 12,
+      "object_refs": [
+        "user-account--4abb429c-97ae-589e-ad6d-82a1ad45cb81",
+        "network-traffic--bcb32808-b2d1-5ea1-a9ec-1ee5b4435ca6",
+        "ipv4-addr--c1d2fade-f29b-5be8-9158-d8681e2cf8be"
+      ],
+      "object_marking_refs": [
+        "marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421"
+      ]
+    }
+  ]
+}

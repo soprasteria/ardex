@@ -1,0 +1,16 @@
+template_only: true
+record_type: decision-record
+protected_approval_service_ref: null
+exact_decision_record_ref: null
+proposal_revision_ref: null
+decision_packet_sha256: null
+playbook_revision_ref: null
+playbook_sha256: null
+selected_artifact_refs: []
+exact_target_and_parameter_refs: []
+policy_revision_refs: []
+human_approver_identity_ref: null
+validity_ref: null
+revocation_check_ref: null
+protected_audit_ref: null
+metadata: null

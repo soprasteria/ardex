@@ -1,0 +1,24 @@
+{
+  "type": "incident",
+  "spec_version": "2.1",
+  "id": null,
+  "created_by_ref": null,
+  "created": null,
+  "modified": null,
+  "name": null,
+  "description": null,
+  "external_references": [
+    {"source_name": null, "external_id": null}
+  ],
+  "extensions": {
+    "extension-definition--ef765651-680c-498d-9894-99799f2fa126": {
+      "extension_type": "property-extension",
+      "determination": null,
+      "investigation_status": null,
+      "event_refs": [],
+      "impact_refs": [],
+      "task_refs": []
+    }
+  },
+  "object_marking_refs": []
+}

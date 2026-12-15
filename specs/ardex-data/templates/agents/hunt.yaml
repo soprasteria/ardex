@@ -1,0 +1,12 @@
+template_only: true
+record_type: hunt
+hunt_key: null
+dna_revision_ref: null
+hypothesis: null
+infrastructure_keys: []
+platform_keys: []
+period: {start: null, end: null}
+query_refs: []
+stix_task_ref: null
+status: null                 # planned | running | completed | blocked
+metadata: null

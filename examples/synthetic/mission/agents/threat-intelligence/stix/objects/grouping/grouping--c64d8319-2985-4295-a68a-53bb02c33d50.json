@@ -1,0 +1,29 @@
+{
+  "type": "bundle",
+  "id": "bundle--929c7534-f9fa-4c73-8ea2-60da02c877a9",
+  "objects": [
+    {
+      "type": "grouping",
+      "spec_version": "2.1",
+      "id": "grouping--c64d8319-2985-4295-a68a-53bb02c33d50",
+      "created_by_ref": "identity--7907f34f-6892-432b-be07-fd5dfc9df3ce",
+      "created": "2025-03-04T09:00:00.000Z",
+      "modified": "2025-03-04T09:00:00.000Z",
+      "name": "Attack Path DNA: credential phish to mailbox collection",
+      "context": "suspicious-activity",
+      "labels": [
+        "attack-path-dna"
+      ],
+      "object_refs": [
+        "attack-pattern--f69fc5ef-6304-400b-afc5-992f19740d4a",
+        "attack-pattern--b7f112ec-a144-4ed6-a970-d432dd0cad48",
+        "attack-pattern--a078ed72-e5f6-4312-aa1e-bc92d7c7fe04",
+        "relationship--3f885993-6464-4020-a9c3-9d04b1768d03",
+        "relationship--78ea2a3e-8097-4c22-961a-3967a889408b"
+      ],
+      "object_marking_refs": [
+        "marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421"
+      ]
+    }
+  ]
+}

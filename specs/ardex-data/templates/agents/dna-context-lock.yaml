@@ -1,0 +1,9 @@
+template_only: true
+record_type: dna-context-lock
+dna_revision_ref: null
+source_lock_ref: references/sources.lock.yaml
+embedded:
+  []                         # {source: attack|capec|cwe, external_id, source_object_id, path, sha256}
+unmapped_nodes: []           # {node_id, reason}
+generated_at: null
+metadata: null

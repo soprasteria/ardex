@@ -1,0 +1,29 @@
+{
+  "type": "bundle",
+  "id": "bundle--c445f620-ee72-47ca-bacc-8aa47013f6c6",
+  "objects": [
+    {
+      "type": "event",
+      "spec_version": "2.1",
+      "id": "event--b61e3cf5-cd9c-4c2e-8624-bd985d393f5d",
+      "created_by_ref": "identity--7907f34f-6892-432b-be07-fd5dfc9df3ce",
+      "created": "2025-03-04T09:00:00.000Z",
+      "modified": "2025-03-04T09:00:00.000Z",
+      "name": "Mailbox items read remotely",
+      "status": "occurred",
+      "event_types": [
+        "unauthorized-access-information"
+      ],
+      "start_time": "2025-03-03T10:05:00Z",
+      "end_time": "2025-03-03T10:30:00Z",
+      "extensions": {
+        "extension-definition--4ca6de00-5b0d-45ef-a1dc-ea7279ea910e": {
+          "extension_type": "new-sdo"
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421"
+      ]
+    }
+  ]
+}

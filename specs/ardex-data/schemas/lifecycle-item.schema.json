@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ardex-data:lifecycle-item:1",
+  "title": "Detection, defense posture item, kill-chain antigen or security kit",
+  "type": "object", "additionalProperties": false,
+  "required": [
+    "schema_version", "item_id", "item_key", "item_kind", "revision", "previous_sha256",
+    "name", "description_ref", "status", "category", "mitigates", "dna_revision_refs",
+    "antigen_refs", "posture_item_refs", "infrastructure_keys", "platform_keys",
+    "artifacts", "deployment", "test", "targets", "stix_refs", "updated_at", "metadata"
+  ],
+  "properties": {
+    "schema_version": {"const": "ardex-data.lifecycle-item/1"},
+    "item_id": {"$ref": "urn:ardex-data:metadata:1#/$defs/uuid"},
+    "item_key": {"$ref": "#/$defs/slug"},
+    "item_kind": {"enum": ["detection", "posture-item", "kill-chain-antigen", "security-kit"]},
+    "revision": {"type": "integer", "minimum": 1},
+    "previous_sha256": {"anyOf": [{"$ref": "urn:ardex-data:metadata:1#/$defs/sha256"}, {"type": "null"}]},
+    "name": {"type": "string", "minLength": 1, "maxLength": 200},
+    "description_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/relativePath"},
+    "status": {"enum": ["todo", "designed", "developed", "deployed", "tested"]},
+    "category": {
+      "anyOf": [
+        {"enum": [
+          "response-plan", "playbook", "script", "configuration", "command",
+          "patch", "detection-content", "hardening", "procedure"
+        ]},
+        {"type": "null"}
+      ]
+    },
+    "mitigates": {
+      "type": "object", "additionalProperties": false,
+      "required": ["stix_refs", "dna_node_refs"],
+      "properties": {
+        "stix_refs": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/stixId"}},
+        "dna_node_refs": {"$ref": "urn:ardex-data:metadata:1#/$defs/refs"}
+      },
+      "anyOf": [
+        {"properties": {"stix_refs": {"minItems": 1}}},
+        {"properties": {"dna_node_refs": {"minItems": 1}}}
+      ]
+    },
+    "dna_revision_refs": {"$ref": "urn:ardex-data:metadata:1#/$defs/refs"},
+    "antigen_refs": {"$ref": "urn:ardex-data:metadata:1#/$defs/refs"},
+    "posture_item_refs": {"$ref": "urn:ardex-data:metadata:1#/$defs/refs"},
+    "infrastructure_keys": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/slug"}},
+    "platform_keys": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/slug"}},
+    "artifacts": {"type": "array", "uniqueItems": true, "items": {"$ref": "urn:ardex-data:metadata:1#/$defs/relativePath"}},
+    "deployment": {
+      "type": "object", "additionalProperties": false,
+      "required": ["proposal_refs", "release_refs", "execution_refs"],
+      "properties": {
+        "proposal_refs": {"$ref": "urn:ardex-data:metadata:1#/$defs/refs"},
+        "release_refs": {"$ref": "urn:ardex-data:metadata:1#/$defs/refs"},
+        "execution_refs": {"$ref": "urn:ardex-data:metadata:1#/$defs/refs"}
+      }
+    },
+    "test": {
+      "type": "object", "additionalProperties": false,
+      "required": ["expected_attacker_behavior", "legitimate_activity_refs", "outcome", "test_refs"],
+      "properties": {
+        "expected_attacker_behavior": {"anyOf": [{"type": "string", "minLength": 1}, {"type": "null"}]},
+        "legitimate_activity_refs": {"$ref": "urn:ardex-data:metadata:1#/$defs/refs"},
+        "outcome": {"enum": ["not-tested", "passed-within-scope", "failed", "inconclusive", "blocked"]},
+        "test_refs": {"$ref": "urn:ardex-data:metadata:1#/$defs/refs"}
+      }
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["target_ref", "status", "test_outcome", "execution_refs", "test_refs"],
+        "properties": {
+          "target_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+          "status": {"enum": ["todo", "designed", "developed", "deployed", "tested"]},
+          "test_outcome": {"enum": ["not-tested", "passed-within-scope", "failed", "inconclusive", "blocked"]},
+          "execution_refs": {"$ref": "urn:ardex-data:metadata:1#/$defs/refs"},
+          "test_refs": {"$ref": "urn:ardex-data:metadata:1#/$defs/refs"}
+        }
+      }
+    },
+    "stix_refs": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/stixId"}},
+    "updated_at": {"$ref": "urn:ardex-data:metadata:1#/$defs/utcTimestamp"},
+    "metadata": {"$ref": "urn:ardex-data:metadata:1#/$defs/missionMetadata"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"status": {"enum": ["designed", "developed", "deployed", "tested"]}}},
+      "then": {"properties": {"test": {"properties": {"expected_attacker_behavior": {"type": "string"}}}}}
+    },
+    {
+      "if": {"properties": {"status": {"enum": ["developed", "deployed", "tested"]}, "item_kind": {"enum": ["detection", "posture-item"]}}},
+      "then": {"properties": {"artifacts": {"minItems": 1}}}
+    },
+    {
+      "if": {"properties": {"status": {"enum": ["deployed", "tested"]}, "item_kind": {"enum": ["detection", "posture-item", "security-kit"]}}},
+      "then": {"properties": {"deployment": {"properties": {"release_refs": {"minItems": 1}, "execution_refs": {"minItems": 1}}}}}
+    },
+    {
+      "if": {"properties": {"status": {"const": "tested"}}},
+      "then": {"properties": {"test": {"properties": {
+        "outcome": {"enum": ["passed-within-scope", "failed", "inconclusive", "blocked"]},
+        "test_refs": {"minItems": 1}
+      }}}}
+    },
+    {
+      "if": {"properties": {"status": {"enum": ["todo", "designed", "developed"]}}},
+      "then": {"properties": {"test": {"properties": {"outcome": {"const": "not-tested"}}}}}
+    },
+    {
+      "if": {"properties": {"item_kind": {"const": "posture-item"}}},
+      "then": {"properties": {"category": {"type": "string"}}}
+    },
+    {
+      "if": {"properties": {"item_kind": {"const": "kill-chain-antigen"}}},
+      "then": {"properties": {"dna_revision_refs": {"minItems": 1}}}
+    },
+    {
+      "if": {"properties": {"item_kind": {"const": "security-kit"}}},
+      "then": {"properties": {
+        "antigen_refs": {"minItems": 1},
+        "posture_item_refs": {"minItems": 1},
+        "infrastructure_keys": {"minItems": 1, "maxItems": 1},
+        "platform_keys": {"minItems": 1, "maxItems": 1}
+      }},
+      "else": {"properties": {"targets": {"maxItems": 0}}}
+    },
+    {
+      "if": {"properties": {"revision": {"minimum": 2}}},
+      "then": {"properties": {"previous_sha256": {"$ref": "urn:ardex-data:metadata:1#/$defs/sha256"}}}
+    }
+  ],
+  "$defs": {
+    "slug": {"type": "string", "maxLength": 64, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+    "stixId": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*--[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"}
+  }
+}

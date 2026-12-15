@@ -1,0 +1,16 @@
+template_only: true
+record_type: execution-result
+protected_executor_ref: null
+execution_record_ref: null
+release_ref: null
+exact_proposal_sha256: null
+target_scope_ref: null
+attempted_effects: []
+start_time: null
+end_time: null
+outcome: unknown
+output_artifact_refs: []
+error_refs: []
+independent_validation_refs: []
+protected_audit_ref: null
+metadata: null

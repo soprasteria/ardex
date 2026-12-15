@@ -1,0 +1,28 @@
+{
+  "type": "bundle",
+  "id": "bundle--f6a29e19-55dc-45f8-9dfa-c5f3420eb335",
+  "objects": [
+    {
+      "type": "sighting",
+      "spec_version": "2.1",
+      "id": "sighting--cd924b69-fa85-4c0e-ab39-6f50624dcd76",
+      "created_by_ref": "identity--7907f34f-6892-432b-be07-fd5dfc9df3ce",
+      "created": "2025-03-04T09:00:00.000Z",
+      "modified": "2025-03-04T09:00:00.000Z",
+      "sighting_of_ref": "indicator--7ae1d943-7e5d-4611-919c-b915ad7ac964",
+      "first_seen": "2025-03-03T08:12:00Z",
+      "last_seen": "2025-03-03T08:12:00Z",
+      "count": 1,
+      "observed_data_refs": [
+        "observed-data--8815cb23-e004-4fc5-ac04-3f517cf7ce20"
+      ],
+      "where_sighted_refs": [
+        "identity--1f2b562f-b530-4d19-b3b6-0c6f39858921"
+      ],
+      "description": "Retro-hunt: the click predates the indicator.",
+      "object_marking_refs": [
+        "marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421"
+      ]
+    }
+  ]
+}

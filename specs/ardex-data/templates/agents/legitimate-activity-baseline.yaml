@@ -1,0 +1,12 @@
+template_only: true
+record_type: legitimate-activity-baseline
+baseline_key: null
+platform_keys: []
+business_activity_refs: []
+observation_window: {start: null, end: null}
+source_refs: []
+patterns: []                 # {who_role, action, from_where, when, frequency, through}
+known_exceptions: []
+owner_confirmation_ref: null
+limitations: []
+metadata: null

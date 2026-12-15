@@ -1,0 +1,104 @@
+record_type: kill-chain-antigen-design
+antigen_key: unmanaged-credential-replay
+revision_id: 97dbe4cc-c64a-4a4c-86ed-0682018e4633
+dna_revision_ref: agents/investigation/dna/credential-phish-to-mail/76de14b1-d281-47aa-b29a-796f1ff2e68d/dna.yaml
+interrupted_nodes:
+- replay
+- collect
+d3fend_techniques:
+- node_ref: replay
+  d3fend_id: D3-MFA
+  name: Multi-factor Authentication
+- node_ref: replay
+  d3fend_id: D3-UGLPA
+  name: User Geolocation Logon Pattern Analysis
+required_effect: deny or challenge replayed credentials
+business_constraints:
+- no lockout during month-end close
+posture_item_refs:
+- evict-finance-session
+metadata:
+  schema_version: ardex-data.metadata/1
+  metadata_id: c367594e-6fb2-4bce-b540-a678fdaec383
+  record_ref: agents/response/antigens/unmanaged-credential-replay/97dbe4cc-c64a-4a4c-86ed-0682018e4633/antigen.yaml
+  scope:
+    namespace_id: 6f1c2a3b-4d5e-4f60-8a71-92b3c4d5e6f7
+    threat_actor_key: ta001
+    campaign_key: ta001-campaign001
+    attack_key: ta001-campaign001-attack001
+    campaign_id: 0b7c1d2e-3f40-4a51-9b62-c7d8e9f0a1b2
+    mode: learning
+    customer_id: registry/customers/synthetic-victim.yaml
+    case_id: cases/synthetic-case-001
+    context_ref: contexts/ta001-campaign001-attack001.yaml
+  producer:
+    role: response
+    identity_ref: registry/identities/response.yaml
+    instance_id: 6e4af4df-2cfe-400f-b03e-4ac3e5f5b47f
+    coordination_context_ref: contexts/ta001-campaign001-attack001.yaml
+  handling:
+    classification: internal
+    policy_ref: policies/handling.yaml
+    tlp:
+      status: known
+      source_markings: []
+      source_marking_absence: Synthetic learning fixture; markings assigned by the
+        fixture author.
+      profile_ref: policies/handling-profile.yaml
+      effective_label: TLP:AMBER
+      effective_restriction_refs:
+      - policies/handling-profile.yaml#TLP:AMBER
+      permission_refs:
+      - policies/handling-profile.yaml#synthetic-learning
+    pap:
+      status: known
+      source_markings: []
+      source_marking_absence: Synthetic learning fixture; markings assigned by the
+        fixture author.
+      profile_ref: policies/handling-profile.yaml
+      effective_label: PAP:AMBER
+      effective_restriction_refs:
+      - policies/handling-profile.yaml#PAP:AMBER
+      permission_refs:
+      - policies/handling-profile.yaml#synthetic-learning
+    additional_restriction_refs: []
+    permitted_recipient_refs: []
+    permitted_processing_refs: []
+    retention_ref: policies/retention.yaml
+    legal_hold_ref: null
+  enrichment:
+    attack:
+      mapping_status: unknown
+      entries: []
+      reason: Mapping recorded on the STIX objects.
+      gap_owner_ref: registry/identities/threat-intelligence.yaml
+      review_ref: null
+      mapping_confidence: unknown
+      confidence_basis: Not assessed in this synthetic record.
+    capec:
+      mapping_status: unknown
+      entries: []
+      reason: Mapping recorded on the STIX objects.
+      gap_owner_ref: registry/identities/threat-intelligence.yaml
+      review_ref: null
+      mapping_confidence: unknown
+      confidence_basis: Not assessed in this synthetic record.
+    d3fend:
+      mapping_status: unknown
+      entries: []
+      reason: Mapping recorded on the STIX objects.
+      gap_owner_ref: registry/identities/threat-intelligence.yaml
+      review_ref: null
+      mapping_confidence: unknown
+      confidence_basis: Not assessed in this synthetic record.
+  provenance:
+    source_refs: []
+    evidence_refs: []
+    derived_from: []
+    created_at: '2025-03-04T09:00:00Z'
+    time_policy_ref: policies/time.yaml
+  lifecycle:
+    temporary: false
+    confirmation: unconfirmed
+    confirmation_ref: null
+    supersedes: null

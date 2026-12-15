@@ -1,0 +1,17 @@
+schema_version: ardex-data.branch-owner/1
+attack_key: null
+worker_branch: null
+attack_main_branch: null
+base_attack_main_commit: null
+instance_id: null
+instance_key: null
+contributor_key: null
+git_provider: null
+git_username: null
+git_identity_ref: null
+suffix_source: null
+fallback_reason: null
+allocation_ref: null
+ownership_ref: null
+state: null
+metadata: null

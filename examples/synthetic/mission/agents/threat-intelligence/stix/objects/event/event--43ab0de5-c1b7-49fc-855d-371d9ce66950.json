@@ -1,0 +1,35 @@
+{
+  "type": "bundle",
+  "id": "bundle--596471a4-0908-4dd4-ba9a-38ac8c5dfb75",
+  "objects": [
+    {
+      "type": "event",
+      "spec_version": "2.1",
+      "id": "event--43ab0de5-c1b7-49fc-855d-371d9ce66950",
+      "created_by_ref": "identity--7907f34f-6892-432b-be07-fd5dfc9df3ce",
+      "created": "2025-03-04T09:00:00.000Z",
+      "modified": "2025-03-04T09:00:00.000Z",
+      "name": "Cloud login with the finance role account",
+      "status": "occurred",
+      "event_types": [
+        "theft-access-credentials"
+      ],
+      "start_time": "2025-03-03T09:00:00Z",
+      "end_time": "2025-03-03T09:40:00Z",
+      "sighting_refs": [
+        "sighting--370b80b6-3338-4ded-93c7-a234175ded59"
+      ],
+      "next_event_refs": [
+        "event--b61e3cf5-cd9c-4c2e-8624-bd985d393f5d"
+      ],
+      "extensions": {
+        "extension-definition--4ca6de00-5b0d-45ef-a1dc-ea7279ea910e": {
+          "extension_type": "new-sdo"
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421"
+      ]
+    }
+  ]
+}

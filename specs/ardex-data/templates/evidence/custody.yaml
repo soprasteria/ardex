@@ -1,0 +1,15 @@
+template_only: true
+receipt_ref: null
+evidence_id: null
+previous_receipt_ref: null
+custodian_identity_ref: null
+operation: null
+authorized_operation_ref: null
+original_sha256: null
+verified_sha256: null
+byte_length: null
+source_storage_ref: null
+destination_storage_ref: null
+event_time: null
+protected_audit_ref: null
+metadata: null

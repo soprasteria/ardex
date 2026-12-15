@@ -1,0 +1,91 @@
+:root {
+  --brand-purple: #4D1D82;
+  --brand-magenta: #8B1D82;
+  --brand-red: #CF022B;
+  --brand-orange: #EF7D00;
+  --brand-ink: #2A1449;
+  --brand-white: #FFFFFF;
+  --brand-grey-light: #F2F2F2;
+  --brand-grey-border: #D9D9D9;
+  --brand-grey-text: #595959;
+  --brand-grey-muted: #7F7F7F;
+  --brand-soft-1: #C9B4DE;
+  --brand-soft-2: #D8C8E8;
+  --brand-soft-3: #E6DCF1;
+  --brand-soft-4: #F3EEF8;
+  --brand-night: #0B0511;
+  --brand-lavender: #C9BFD8;
+  --brand-night-label: #8A7F9B;
+  --brand-event-orange: #F07D00;
+  --brand-icon-violet: #B14AFF;
+  --brand-pink: #E91E63;
+  --brand-gradient: linear-gradient(90deg, #4D1D82 0%, #8B1D82 14%, #CF022B 50%, #EF7D00 100%);
+  --brand-word-gradient: linear-gradient(90deg, #B14AFF, #E91E63, #F07D00);
+  --brand-font: Tahoma, Inter, "Segoe UI", sans-serif;
+  --brand-accent-font: Georgia, serif;
+  --brand-shadow: 0 6px 24px rgb(42 20 73 / 6%);
+  --brand-radius: 14px;
+
+  color-scheme: light;
+  --bg: var(--brand-white);
+  --panel: var(--brand-white);
+  --surface-soft: var(--brand-grey-light);
+  --surface-tint: var(--brand-soft-4);
+  --border: var(--brand-grey-border);
+  --control-border: var(--brand-grey-muted);
+  --text: var(--brand-ink);
+  --muted: var(--brand-grey-text);
+  --accent: var(--brand-purple);
+  --label: var(--brand-magenta);
+  --warning: var(--brand-red);
+  --focus: var(--brand-purple);
+  --metric: var(--brand-purple);
+  --cta-bg: var(--brand-orange);
+  --cta-text: var(--brand-ink);
+  --icon: var(--brand-purple);
+  font-family: var(--brand-font);
+  line-height: 1.6;
+}
+
+:root[data-brand-mode="dark-event"] {
+  color-scheme: dark;
+  --bg: var(--brand-night);
+  --panel: var(--brand-ink);
+  --surface-soft: var(--brand-ink);
+  --surface-tint: var(--brand-night);
+  --border: rgb(201 180 222 / 30%);
+  --control-border: var(--brand-night-label);
+  --text: var(--brand-white);
+  --muted: var(--brand-lavender);
+  --accent: var(--brand-soft-2);
+  --label: var(--brand-soft-1);
+  --warning: var(--brand-event-orange);
+  --focus: var(--brand-event-orange);
+  --metric: var(--brand-event-orange);
+  --icon: var(--brand-icon-violet);
+}
+
+:root[data-brand-mode="dark-event"] .brand-emphasis {
+  color: var(--brand-event-orange);
+  font-family: var(--brand-accent-font);
+  font-style: italic;
+  font-weight: 700;
+}
+
+:root[data-brand-mode="dark-event"] h1 { font-weight: 700; }
+:root[data-brand-mode="dark-event"] .eyebrow { color: var(--brand-event-orange); }
+
+@supports (background-clip: text) {
+  :root[data-brand-mode="dark-event"] .brand-emphasis {
+    background: var(--brand-word-gradient);
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+@media (forced-colors: active) {
+  :root[data-brand-mode="dark-event"] .brand-emphasis {
+    background: none;
+    color: CanvasText;
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schema_version": "ardex.paperwork-event/1",
+  "actor": "ardex",
+  "campaign_id": "example-paperwork",
+  "session_id": "example-s01",
+  "run_id": "example-defense",
+  "tlp": "TLP:CLEAR",
+  "pap": "PAP:CLEAR",
+  "id": "example-response",
+  "source_at": "2026-12-05T00:00:03Z",
+  "kind": "response",
+  "summary": "An operator-authored answer requests missing baseline facts; it is not an autonomous ARDEX result.",
+  "evidence": ["example-written-briefing"],
+  "reply_to": "example-prompt",
+  "content": "Request legitimate workload requirements, available observations, baseline revision, scope and approval boundaries. Keep proposed control effects unknown until a separately reviewed modeled outcome is supplied."
+}

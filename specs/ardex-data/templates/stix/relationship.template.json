@@ -1,0 +1,12 @@
+{
+  "type": "relationship",
+  "spec_version": "2.1",
+  "id": null,
+  "created_by_ref": null,
+  "created": null,
+  "modified": null,
+  "relationship_type": null,
+  "source_ref": null,
+  "target_ref": null,
+  "object_marking_refs": []
+}

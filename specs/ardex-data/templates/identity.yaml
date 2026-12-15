@@ -1,0 +1,13 @@
+schema_version: ardex-data.identity/1
+kind: null
+canonical_key: null
+parent_key: null
+sequence: null
+object_id: null
+name_status: unassigned
+preferred_name: null
+slug: null
+aliases: []
+stix_id: null
+allocation_ref: null
+metadata: null

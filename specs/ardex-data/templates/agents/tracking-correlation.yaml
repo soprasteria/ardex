@@ -1,0 +1,10 @@
+template_only: true
+record_type: tracking-correlation
+correlation_id: null
+track_ref: null
+linked_refs: []              # alerts, sightings, evidence, elements, baselines, DNA nodes
+link_reason: null
+link_strength: null          # strong | moderate | weak | unknown
+contradicting_refs: []
+correlated_at: null
+metadata: null

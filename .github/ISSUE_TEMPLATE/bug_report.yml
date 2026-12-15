@@ -1,0 +1,52 @@
+name: Bug report
+description: Report a bug in ARDEX documentation, schemas, IaC kits, or local Python/UI utilities (synthetic data only)
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Public synthetic material only.** Never paste customer names, real logs,
+        credentials, private cloud IDs, or unredacted incident evidence here.
+        For security vulnerabilities, use `SECURITY.md` instead of a public issue.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected area
+      options:
+        - LLM CLI instructions / Specialist agents (AGENTS.md, agents/)
+        - Collaboration contracts & methodology (collaboration/)
+        - Embedded ardex-data specification (specs/ardex-data/)
+        - Terraform Defensive Antigen Kits (terraform/kits/)
+        - Local Python CLI / validators (src/ardex/)
+        - Read-only web console / report (ardex ui / ardex report)
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear, concise description of the bug.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction steps (synthetic inputs only)
+      description: Exact commands, prompt, or synthetic fixture to reproduce the issue.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python version (if using CLI/UI), and LLM CLI (if applicable).
+      placeholder: "e.g., Linux / Python 3.12 / OpenCode or Claude Code"
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Public-safety confirmation
+      options:
+        - label: I confirm this report contains only public, synthetic information (no customer data, secrets, or offensive payloads).
+          required: true

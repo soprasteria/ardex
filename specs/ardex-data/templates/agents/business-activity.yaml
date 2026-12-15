@@ -1,0 +1,14 @@
+template_only: true
+record_type: business-activity
+activity_key: null
+owner_role: null
+processes: []
+criticality: null
+critical_periods: []
+tolerated_disruption: null
+recovery_needs: null
+security_needs: {availability: null, confidentiality: null, integrity: null, traceability: null}
+owner_confirmation_ref: null
+infrastructure_keys: []
+platform_keys: []
+metadata: null

@@ -1,0 +1,12 @@
+# Unbound blueprint for schemas/activity-event.schema.json. Fails validation by design.
+template_only: true
+schema_version: ardex-data.activity-event/1
+event_id: null
+occurred_at: null
+action: null                 # started | consumed | produced | updated | decided | requested | handed-off | blocked | completed | failed
+summary: null
+goal: null
+input_refs: []
+output_refs: []
+blocker: null
+metadata: null

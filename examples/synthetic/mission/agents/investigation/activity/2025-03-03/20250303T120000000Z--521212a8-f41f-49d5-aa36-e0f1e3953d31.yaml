@@ -1,0 +1,97 @@
+schema_version: ardex-data.activity-event/1
+event_id: 521212a8-f41f-49d5-aa36-e0f1e3953d31
+occurred_at: '2025-03-03T12:00:00Z'
+action: decided
+summary: Qualified 3 elements (1 compromised, 1 suspicious, 1 legitimate).
+goal: analyse-and-qualify
+input_refs: []
+output_refs:
+- user-account--4abb429c-97ae-589e-ad6d-82a1ad45cb81
+- observed-data--8815cb23-e004-4fc5-ac04-3f517cf7ce20
+- observed-data--349b2e0f-e66e-487e-ab1c-ee8c5454e455
+blocker: null
+metadata:
+  schema_version: ardex-data.metadata/1
+  metadata_id: 950c6f2e-ca79-4d23-8b80-895874faf14c
+  record_ref: agents/investigation/activity/2025-03-03/20250303T120000000Z--521212a8-f41f-49d5-aa36-e0f1e3953d31.yaml
+  scope:
+    namespace_id: 6f1c2a3b-4d5e-4f60-8a71-92b3c4d5e6f7
+    threat_actor_key: ta001
+    campaign_key: ta001-campaign001
+    attack_key: ta001-campaign001-attack001
+    campaign_id: 0b7c1d2e-3f40-4a51-9b62-c7d8e9f0a1b2
+    mode: learning
+    customer_id: registry/customers/synthetic-victim.yaml
+    case_id: cases/synthetic-case-001
+    context_ref: contexts/ta001-campaign001-attack001.yaml
+  producer:
+    role: investigation
+    identity_ref: registry/identities/investigation.yaml
+    instance_id: d2785d96-2242-4f55-8677-003f57ea7ccc
+    coordination_context_ref: contexts/ta001-campaign001-attack001.yaml
+  handling:
+    classification: internal
+    policy_ref: policies/handling.yaml
+    tlp:
+      status: known
+      source_markings: []
+      source_marking_absence: Synthetic learning fixture; markings assigned by the
+        fixture author.
+      profile_ref: policies/handling-profile.yaml
+      effective_label: TLP:AMBER
+      effective_restriction_refs:
+      - policies/handling-profile.yaml#TLP:AMBER
+      permission_refs:
+      - policies/handling-profile.yaml#synthetic-learning
+    pap:
+      status: known
+      source_markings: []
+      source_marking_absence: Synthetic learning fixture; markings assigned by the
+        fixture author.
+      profile_ref: policies/handling-profile.yaml
+      effective_label: PAP:AMBER
+      effective_restriction_refs:
+      - policies/handling-profile.yaml#PAP:AMBER
+      permission_refs:
+      - policies/handling-profile.yaml#synthetic-learning
+    additional_restriction_refs: []
+    permitted_recipient_refs: []
+    permitted_processing_refs: []
+    retention_ref: policies/retention.yaml
+    legal_hold_ref: null
+  enrichment:
+    attack:
+      mapping_status: unknown
+      entries: []
+      reason: Mapping recorded on the STIX objects.
+      gap_owner_ref: registry/identities/threat-intelligence.yaml
+      review_ref: null
+      mapping_confidence: unknown
+      confidence_basis: Not assessed in this synthetic record.
+    capec:
+      mapping_status: unknown
+      entries: []
+      reason: Mapping recorded on the STIX objects.
+      gap_owner_ref: registry/identities/threat-intelligence.yaml
+      review_ref: null
+      mapping_confidence: unknown
+      confidence_basis: Not assessed in this synthetic record.
+    d3fend:
+      mapping_status: unknown
+      entries: []
+      reason: Mapping recorded on the STIX objects.
+      gap_owner_ref: registry/identities/threat-intelligence.yaml
+      review_ref: null
+      mapping_confidence: unknown
+      confidence_basis: Not assessed in this synthetic record.
+  provenance:
+    source_refs: []
+    evidence_refs: []
+    derived_from: []
+    created_at: '2025-03-04T09:00:00Z'
+    time_policy_ref: policies/time.yaml
+  lifecycle:
+    temporary: false
+    confirmation: unconfirmed
+    confirmation_ref: null
+    supersedes: null

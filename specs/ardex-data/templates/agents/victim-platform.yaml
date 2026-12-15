@@ -1,0 +1,17 @@
+template_only: true
+record_type: victim-platform
+platform_key: null
+infrastructure_key: null
+platform_type: null          # e.g. identity-provider, endpoint-fleet, cloud-tenant, mail
+business_activity_refs: []
+components: []
+identities_and_roles: []     # roles, not individuals
+trust_boundaries: []
+dependencies: []
+telemetry_sources: []
+existing_controls: []
+declared_vs_observed: []     # differences between inventory and observed state
+stix_infrastructure_ref: null
+unknowns: []
+updated_at: null
+metadata: null

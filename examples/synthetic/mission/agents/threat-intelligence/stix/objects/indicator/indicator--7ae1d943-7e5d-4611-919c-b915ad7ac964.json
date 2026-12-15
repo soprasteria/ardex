@@ -1,0 +1,25 @@
+{
+  "type": "bundle",
+  "id": "bundle--b91e54b1-4a5e-459e-a822-09e90872b035",
+  "objects": [
+    {
+      "type": "indicator",
+      "spec_version": "2.1",
+      "id": "indicator--7ae1d943-7e5d-4611-919c-b915ad7ac964",
+      "created_by_ref": "identity--7907f34f-6892-432b-be07-fd5dfc9df3ce",
+      "created": "2025-03-04T09:00:00.000Z",
+      "modified": "2025-03-04T09:00:00.000Z",
+      "name": "Phishing domain login.example-synthetic.test",
+      "description": "Credential-harvesting domain from the synthetic lure.",
+      "indicator_types": [
+        "malicious-activity"
+      ],
+      "pattern_type": "stix",
+      "pattern": "[domain-name:value = 'login.example-synthetic.test']",
+      "valid_from": "2025-03-03T12:00:00Z",
+      "object_marking_refs": [
+        "marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421"
+      ]
+    }
+  ]
+}

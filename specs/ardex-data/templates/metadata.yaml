@@ -1,0 +1,78 @@
+schema_version: ardex-data.metadata/1
+metadata_id: null
+record_ref: null
+scope:
+  namespace_id: null
+  threat_actor_key: null
+  campaign_key: null
+  attack_key: null
+  campaign_id: null
+  mode: null
+  customer_id: null
+  case_id: null
+  context_ref: null
+producer:
+  role: null
+  identity_ref: null
+  instance_id: null
+  coordination_context_ref: null
+handling:
+  classification: null
+  policy_ref: null
+  tlp:
+    status: unknown
+    source_markings: []
+    source_marking_absence: No source material is bound to this template.
+    profile_ref: null
+    effective_label: null
+    effective_restriction_refs: []
+    permission_refs: []
+  pap:
+    status: unknown
+    source_markings: []
+    source_marking_absence: No source material is bound to this template.
+    profile_ref: null
+    effective_label: null
+    effective_restriction_refs: []
+    permission_refs: []
+  additional_restriction_refs: []
+  permitted_recipient_refs: []
+  permitted_processing_refs: []
+  retention_ref: null
+  legal_hold_ref: null
+enrichment:
+  attack:
+    mapping_status: unknown
+    entries: []
+    reason: Unassessed template; no behavioral subject is bound.
+    gap_owner_ref: null
+    review_ref: null
+    mapping_confidence: unknown
+    confidence_basis: No assessment has been performed.
+  capec:
+    mapping_status: unknown
+    entries: []
+    reason: Unassessed template; no behavioral subject is bound.
+    gap_owner_ref: null
+    review_ref: null
+    mapping_confidence: unknown
+    confidence_basis: No assessment has been performed.
+  d3fend:
+    mapping_status: unknown
+    entries: []
+    reason: Unassessed template; no defensive mechanism is bound.
+    gap_owner_ref: null
+    review_ref: null
+    mapping_confidence: unknown
+    confidence_basis: No assessment has been performed.
+provenance:
+  source_refs: []
+  evidence_refs: []
+  derived_from: []
+  created_at: null
+  time_policy_ref: null
+lifecycle:
+  temporary: true
+  confirmation: unconfirmed
+  confirmation_ref: null
+  supersedes: null

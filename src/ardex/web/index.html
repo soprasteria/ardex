@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en" data-brand-mode="light-corporate">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'none'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>ARDEX | Campaign console</title>
+  <link rel="stylesheet" href="brand.css">
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="dashboard-workspace.css">
+  <link rel="stylesheet" href="campaign.css">
+  <script defer src="dashboard-core.js"></script>
+  <script defer src="paperwork-core.js"></script>
+  <script defer src="paperwork-source.js"></script>
+  <script defer src="dashboard-graph.js"></script>
+  <script defer src="dashboard-workspace.js"></script>
+  <script defer src="dashboard.js"></script>
+  <script defer src="campaign-core.js"></script>
+  <script defer src="campaign-graph.js"></script>
+  <script defer src="campaign-view.js"></script>
+</head>
+<body class="situation-page">
+  <a class="skip-link" href="#main">Skip to dashboard</a>
+  <main id="main">
+    <!-- campaign-console:start -->
+    <div id="campaign-console" class="campaign-console" hidden>
+      <div id="cc-marking" class="cc-marking tlp-none" role="note"><strong>LOADING</strong> <span>Waiting for the local campaign publication.</span></div>
+      <header class="cc-header">
+        <div class="workspace-brand"><span class="brand-mark" aria-hidden="true">A</span><div><p id="cc-eyebrow" class="eyebrow">ARDEX / campaign console</p><h1 id="cc-title">Campaign console</h1></div></div>
+        <div class="cc-header-controls">
+          <label class="cc-field" for="cc-campaign">Campaign branch <select id="cc-campaign"></select></label>
+          <div class="cc-live"><span id="cc-live" class="live-pill pending">CONNECTING</span><button id="cc-follow" type="button" aria-pressed="false">Pause at cursor</button></div>
+          <div class="cc-clock"><span class="eyebrow">UTC now</span><strong id="cc-clock">--:--:--</strong></div>
+          <nav class="interface-links" aria-label="Interfaces"><a href="index.html?view=campaign" data-view-link="campaign" aria-current="page">Campaigns</a><a href="index.html?view=situation" data-view-link="situation">Situation</a><a href="paperwork.html">Paperwork</a><a href="mission.html">Mission</a></nav>
+        </div>
+      </header>
+      <p id="cc-live-detail" class="cc-live-detail muted" role="status" aria-live="polite"></p>
+      <section id="cc-empty" class="empty-state" hidden aria-labelledby="cc-empty-title">
+        <span class="empty-symbol" aria-hidden="true">[ ]</span>
+        <h2 id="cc-empty-title">No campaign publication yet</h2>
+        <p id="cc-empty-text">Start the ARDEX web interface from the ardex checkout. It opens this console in your browser, is ready before any campaign data exists and follows ardex-data campaign branches live.</p>
+        <pre id="cc-command" class="cc-command"><code id="cc-command-text">uv run ardex ui          # or: python -m ardex ui</code></pre>
+        <p id="cc-empty-note" class="muted">Records without known TLP/PAP markings are withheld; raw evidence bytes are never read. Without the web interface, <code>ardex campaign --watch 5</code> can still publish files next to this page.</p>
+        <label class="file-control">Open a historical export (ardex-campaign-*.json) <input id="cc-open-file" type="file" accept=".json,application/json"></label>
+        <p id="cc-file-status" role="status"></p>
+      </section>
+      <div id="cc-body" hidden>
+        <section id="cc-context" class="cc-context" aria-label="Campaign context"></section>
+        <section id="cc-empty-campaign" class="panel cc-empty-campaign" hidden></section>
+        <div id="cc-kpis" class="cc-kpis" aria-label="Campaign indicators at the time cursor"></div>
+        <div class="cc-toolbar" role="search">
+          <label class="cc-field grow" for="cc-search">Search <input id="cc-search" type="search" placeholder="Identity, detection, path, verdict, status… ( / )" autocomplete="off"></label>
+          <label class="cc-field" for="cc-role">Role <select id="cc-role"></select></label>
+          <label class="cc-field" for="cc-tlp">Data TLP <select id="cc-tlp"></select></label>
+          <label class="cc-field" for="cc-pap">Data PAP <select id="cc-pap"></select></label>
+          <button id="cc-reset" type="button">Reset filters</button>
+          <button id="cc-download" type="button" title="Save the displayed projection as JSON (local download, no upload)">Save projection</button>
+        </div>
+        <div class="cc-tabbar"><div id="cc-tabs" class="cc-tabs" role="tablist" aria-label="Campaign views"></div><button id="cc-focus" type="button" aria-pressed="false" title="Hide context, indicators and filters to give the active view the full screen">Focus view</button></div>
+        <div class="cc-workspace">
+          <div class="cc-panels">
+            <section id="cc-panel-overview" class="cc-panel" role="tabpanel" aria-labelledby="cc-tab-overview">
+              <div class="overview-grid">
+                <section class="panel" aria-labelledby="cc-roster-title">
+                  <div class="section-heading"><h2 id="cc-roster-title">Our agents</h2><span class="badge">RECORDED OUTPUT</span></div>
+                  <p class="muted small">Recorded activity per role at the cursor. Silence is not idleness or health. Select a role to filter every view.</p>
+                  <ol id="cc-roster" class="roster"></ol>
+                </section>
+                <section class="panel feed-panel" aria-labelledby="cc-feed-title">
+                  <div class="section-heading"><h2 id="cc-feed-title">Live feed</h2><span id="cc-feed-count" class="badge"></span></div>
+                  <div id="cc-feed-groups" class="chip-group" role="group" aria-label="Feed filters"></div>
+                  <ol id="cc-feed" class="feed" aria-live="polite"></ol>
+                </section>
+                <div class="overview-side">
+                  <section class="panel" aria-labelledby="cc-pipeline-title"><h2 id="cc-pipeline-title">Defense pipeline</h2><p class="muted small">Lifecycle stage at the cursor: todo → designed → developed → deployed → tested.</p><div id="cc-pipeline" class="pipeline"></div></section>
+                  <section class="panel" aria-labelledby="cc-cycles-title"><h2 id="cc-cycles-title">Watcher cycles</h2><div id="cc-cycles"></div></section>
+                  <section class="panel" aria-labelledby="cc-questions-title"><h2 id="cc-questions-title">Open questions</h2><ul id="cc-questions" class="questions"></ul></section>
+                </div>
+              </div>
+            </section>
+            <section id="cc-panel-graph" class="cc-panel panel" role="tabpanel" aria-labelledby="cc-tab-graph" hidden>
+              <div class="section-heading"><h2>Relationship graph</h2><span id="cc-graph-count" class="badge"></span></div>
+              <p class="muted small">Explicit STIX relationships and DNA edges are solid; recorded references are dashed. Links are references, not proven attack paths. Rings show the latest qualification verdict. Drag nodes, scroll to zoom, drag the background to pan.</p>
+              <div class="cc-graph-tools">
+                <button id="cc-fit" type="button">Fit</button><button id="cc-relayout" type="button">Re-run layout</button>
+                <button id="cc-zoom-in" type="button" aria-label="Zoom in">Zoom +</button><button id="cc-zoom-out" type="button" aria-label="Zoom out">Zoom −</button>
+                <details class="layers"><summary>Layers</summary><div id="cc-graph-layers" class="layer-list"></div></details>
+              </div>
+              <div id="cc-graph-canvas" class="graph-stage"></div>
+              <div id="cc-graph-legend" class="graph-legend-list" aria-label="Visible node types"></div>
+            </section>
+            <section id="cc-panel-dna" class="cc-panel" role="tabpanel" aria-labelledby="cc-tab-dna" hidden><div id="cc-dna"></div></section>
+            <section id="cc-panel-timeline" class="cc-panel" role="tabpanel" aria-labelledby="cc-tab-timeline" hidden>
+              <section class="panel">
+                <div class="section-heading"><h2>Campaign swimlanes</h2><button id="cc-lanes-reset" type="button">Reset zoom</button></div>
+                <p class="muted small">Scroll to zoom, drag to pan, click the chart to move the time cursor, click a dot to inspect. Faded dots are after the cursor.</p>
+                <div id="cc-lanes" class="lanes"></div>
+              </section>
+              <section class="panel"><h2>Attack-side timeline</h2>
+                <div class="table-wrap"><table><caption id="cc-attack-caption"></caption><thead><tr><th>UTC</th><th>Kind</th><th>Actor</th><th>Attribution</th><th>Summary</th></tr></thead><tbody id="cc-attack-rows"></tbody></table></div>
+              </section>
+            </section>
+            <section id="cc-panel-detection" class="cc-panel" role="tabpanel" aria-labelledby="cc-tab-detection" hidden>
+              <div id="cc-detections" class="card-grid"></div>
+              <section class="panel"><h2>Alert heatmap</h2><div class="table-wrap"><table id="cc-heatmap" class="heatmap"></table></div></section>
+              <section class="panel">
+                <div class="section-heading"><h2>Alerts</h2><span id="cc-alert-count" class="badge"></span></div>
+                <div class="controls">
+                  <label class="cc-field" for="cc-alert-severity">Severity <select id="cc-alert-severity"></select></label>
+                  <label class="cc-field" for="cc-alert-detection">Detection <select id="cc-alert-detection"></select></label>
+                  <label class="cc-field" for="cc-alert-cycle">Cycle <select id="cc-alert-cycle"></select></label>
+                </div>
+                <div class="table-wrap"><table><thead><tr><th>Fired (UTC)</th><th>Cycle</th><th>Severity</th><th>Detection</th><th>Dedup key</th><th>Subject</th></tr></thead><tbody id="cc-alert-rows"></tbody></table></div>
+              </section>
+            </section>
+            <section id="cc-panel-defense" class="cc-panel" role="tabpanel" aria-labelledby="cc-tab-defense" hidden>
+              <section class="panel"><h2>Defense lifecycle board</h2><p class="muted small">Stage at the cursor, replayed from recorded transitions. Deployed is not tested; tested is not universal immunity.</p><div id="cc-kanban" class="kanban"></div></section>
+              <section class="panel"><h2>Decision chain</h2><div class="table-wrap"><table><caption id="cc-decision-caption"></caption><thead><tr><th>Proposal</th><th>C2 decision</th><th>Release</th><th>Execution</th></tr></thead><tbody id="cc-decision-rows"></tbody></table></div></section>
+            </section>
+            <section id="cc-panel-findings" class="cc-panel" role="tabpanel" aria-labelledby="cc-tab-findings" hidden>
+              <section class="panel"><h2>Qualifications (latest revision per subject)</h2><div id="cc-quals" class="card-grid"></div></section>
+              <div class="split">
+                <section class="panel"><h2>Evidence reviews</h2><div id="cc-reviews" class="donut-row"></div></section>
+                <section class="panel"><h2>Assessments, hunts &amp; reports</h2><div id="cc-assessments" class="mini-grid"></div></section>
+              </div>
+            </section>
+            <section id="cc-panel-evidence" class="cc-panel" role="tabpanel" aria-labelledby="cc-tab-evidence" hidden>
+              <div id="cc-evidence-sources" class="source-grid"></div>
+              <p id="cc-raw-inventory" class="muted small"></p>
+              <section class="panel"><div class="section-heading"><h2>Evidence manifests</h2><span id="cc-evidence-count" class="badge"></span></div>
+                <div class="table-wrap"><table><thead><tr><th>Collected (UTC)</th><th>Source</th><th>Original</th><th>Outcome</th><th>Bytes</th><th>SHA-256</th><th>Custody</th><th>Markings</th></tr></thead><tbody id="cc-evidence-rows"></tbody></table></div>
+              </section>
+            </section>
+            <section id="cc-panel-report" class="cc-panel" role="tabpanel" aria-labelledby="cc-tab-report" hidden>
+              <div class="report-layout"><nav class="panel doc-nav" aria-label="Documents"><h2>Documents</h2><ol id="cc-doc-list"></ol></nav><div id="cc-doc" class="panel doc-view"></div></div>
+            </section>
+            <section id="cc-panel-provenance" class="cc-panel" role="tabpanel" aria-labelledby="cc-tab-provenance" hidden><div id="cc-provenance" class="prov-stack"></div></section>
+          </div>
+          <aside id="cc-inspector" class="panel cc-inspector" aria-labelledby="cc-inspector-title">
+            <div class="section-heading"><h2 id="cc-inspector-title">Inspector</h2><button id="cc-inspector-toggle" type="button" aria-expanded="true" aria-controls="cc-inspector-body">Hide</button></div>
+            <div id="cc-inspector-body" class="inspector-body"></div>
+          </aside>
+        </div>
+        <section class="cc-timebar" aria-labelledby="cc-timebar-title">
+          <h2 id="cc-timebar-title" class="sr-only">Shared time cursor</h2>
+          <button id="cc-play" class="primary" type="button" aria-pressed="false">Replay campaign</button>
+          <button id="cc-live-jump" type="button">Jump to now</button>
+          <div class="cc-cursor"><strong id="cc-cursor-clock">--:--:--</strong><small id="cc-cursor-date"></small></div>
+          <div class="cc-track">
+            <div id="cc-histogram" class="cc-histogram" aria-hidden="true"></div>
+            <input id="cc-slider" type="range" min="0" max="0" step="1" value="0" aria-label="Time cursor: records through this instant">
+            <div class="cc-track-ends"><span id="cc-start"></span><span id="cc-step"></span><span id="cc-end"></span></div>
+          </div>
+          <label class="cc-field small-field" for="cc-speed">s / step <input id="cc-speed" type="number" min="0.05" max="60" step="0.05" value="0.4"></label>
+        </section>
+      </div>
+      <div id="cc-toasts" class="cc-toasts" aria-live="polite"></div>
+    </div>
+    <!-- campaign-console:end -->
+    <div id="situation-root" hidden>
+    <div class="situation-workbench">
+    <header class="page-header">
+      <div class="workspace-brand"><span class="brand-mark" aria-hidden="true">A</span><div><p class="eyebrow">ARDEX / read-only situation</p><h1>One situation. Three views.</h1></div></div>
+      <nav class="interface-links" aria-label="Interfaces"><a href="index.html?view=campaign" data-view-link="campaign">Campaigns</a><a href="index.html?view=situation" data-view-link="situation" aria-current="page">Situation</a><a href="paperwork.html">Paperwork</a><a href="mission.html">Mission</a></nav>
+    </header>
+    <div class="graph-tabs" role="tablist" aria-label="Situation graphs">
+      <button id="tab-relationship" role="tab" aria-selected="true" aria-controls="graph-panel" data-view="relationship" type="button">Relationship Graph</button>
+      <button id="tab-attack" role="tab" aria-selected="false" aria-controls="graph-panel" data-view="attack" tabindex="-1" type="button">Attack Flow</button>
+      <button id="tab-infrastructure" role="tab" aria-selected="false" aria-controls="graph-panel" data-view="infrastructure" tabindex="-1" type="button">Infrastructure Flow</button>
+    </div>
+    <div class="notice"><strong id="feed-fidelity">Public synthetic data only.</strong> <span id="feed-summary">No live collection, protection, terminal or agent execution. ARDEX never accesses ARTEX directly.</span></div>
+
+    <details id="connection-settings" class="panel connection-panel">
+      <summary>Local snapshot connection <span id="connection-badge" class="badge">NOT CONNECTED</span></summary>
+      <p id="browser-support" class="muted">Checking read-only folder support...</p>
+      <p class="muted">Select only a dedicated ARDEX projection folder. Never select customer, credential, journal, supervisor or adversary-tool folders. Only <code id="projection-filename">ardex-paperwork.json</code> will be polled.</p>
+      <div class="controls">
+        <label for="feed-profile">Feed <select id="feed-profile"><option value="paperwork">Training paperwork</option><option value="offline">Offline learning fixture</option></select></label>
+        <button id="open-publication" class="primary" type="button">Show published session</button>
+        <button id="open-folder" class="primary" type="button">Choose projection folder</button>
+        <button id="open-file" type="button">Open historical snapshot</button>
+        <input id="snapshot-file" type="file" accept=".json,application/json" hidden aria-label="Choose ardex-paperwork.json or ardex-dashboard.json">
+        <label class="interval-label" for="poll-interval">Poll every <input id="poll-interval" type="number" min="1" max="300" step="1" value="2"> seconds</label>
+        <button id="pause" type="button" disabled>Pause reads</button>
+        <button id="clear" type="button" disabled>Clear &amp; disconnect</button>
+      </div>
+      <p id="control-feedback" role="status" aria-live="polite"></p>
+      <p id="read-status" role="status" aria-live="polite">Waiting for an explicitly selected snapshot. No data loaded.</p>
+      <dl class="health-grid">
+        <div><dt>Last successful read (UTC)</dt><dd id="last-read">Not read</dd></div>
+        <div><dt>Export age</dt><dd id="export-age">Unknown</dd></div>
+        <div><dt id="source-label">Source time / model turn</dt><dd id="source-validity">Unknown</dd></div>
+        <div><dt>Source / publisher health</dt><dd id="source-health">Unknown / not implemented</dd></div>
+        <div><dt>Last generation rendered (UTC)</dt><dd id="render-at">Not rendered</dd></div>
+      </dl>
+    </details>
+
+    <div class="graph-workspace">
+      <aside class="panel agent-rail" aria-labelledby="agents-title">
+        <h2 id="agents-title">Our agents</h2>
+        <p id="agents-help" class="muted">Latest recorded output at the cursor. Empty means no recorded action, not an idle or healthy agent.</p>
+        <ol id="agent-list"></ol>
+      </aside>
+      <section id="graph-panel" class="panel graph-panel" role="tabpanel" aria-labelledby="tab-relationship">
+        <div class="section-heading"><h2 id="graph-title">Relationship Graph</h2><span id="graph-count" class="badge">NO DATA</span></div>
+        <p id="graph-description" class="muted">Evidence lineage and reported claims. Links are references, not proof of causality.</p>
+        <div id="empty-state" class="empty-state">
+          <span class="empty-symbol" aria-hidden="true">[ ]</span>
+          <h2>Your campaign view starts here</h2>
+          <p id="empty-status" role="status">Loading the operator-selected local paperwork publication...</p>
+          <p>New paperwork sessions connect here automatically. For older sessions, publish once with <code>--connect-dashboard</code>, or choose their ARDEX display folder in connection settings.</p>
+          <p class="muted">Folder polling is browser-dependent. Manual snapshots are always historical.</p>
+        </div>
+        <p id="graph-gap" class="notice" hidden></p>
+        <div id="graph-canvas" class="graph-canvas" tabindex="0" aria-label="Scrollable graph"></div>
+        <div class="graph-tools">
+          <button id="graph-previous" type="button" disabled aria-label="Previous graph page">Previous</button>
+          <span id="graph-page" class="muted">Page 1 / 1</span>
+          <button id="graph-next" type="button" disabled aria-label="Next graph page">Next</button>
+          <label class="motion-control"><input id="graph-motion" type="checkbox" checked> Pulse new elements</label>
+        </div>
+        <p class="graph-legend muted">Dark outlines: elements. Thick outline: selection. Brief pulse: newly displayed or updated, not verified activity. Select a node or link to inspect it.</p>
+        <details id="graph-table-details"><summary>Accessible node and link table</summary><div class="table-panel"><table><caption id="graph-table-caption">Elements on this graph page</caption><thead><tr><th scope="col">Element</th><th scope="col">Type / relationship</th><th scope="col">Data markings</th><th scope="col">Inspect</th></tr></thead><tbody id="graph-table"></tbody></table></div></details>
+      </section>
+      <aside class="panel inspector" aria-labelledby="inspector-title">
+        <div class="section-heading"><h2 id="inspector-title">Inspector</h2><button id="inspector-clear" type="button" disabled>Clear</button></div>
+        <p id="inspector-time" class="muted">No timeline loaded.</p>
+        <p id="inspector-empty" class="muted">Select a node, relationship or agent output. Details follow the common timeline.</p>
+        <dl id="inspector-details" class="detail-grid"></dl>
+        <div id="inspector-links" class="inspector-links"></div>
+      </aside>
+    </div>
+
+    <section class="panel timeline-panel" aria-labelledby="timeline-title">
+      <div class="section-heading"><h2 id="timeline-title">Shared timeline</h2><span id="timeline-mode" class="badge">NO DATA</span><output id="timeline-position" for="timeline-slider">No cursor</output></div>
+      <div class="timeline-controls">
+        <button id="timeline-play" class="primary" type="button" disabled aria-pressed="false">Play / now</button>
+        <button id="timeline-replay" type="button" disabled>Replay</button>
+        <label class="interval-label" for="replay-speed">Seconds / step <input id="replay-speed" type="number" min="0.1" max="60" step="0.1" value="1"></label>
+        <div class="handling-filters" role="group" aria-label="Data handling filters" aria-describedby="handling-filter-status">
+          <label for="filter-tlp">Data TLP <select id="filter-tlp" disabled><option value="">All TLP</option></select></label>
+          <label for="filter-pap">Data PAP <select id="filter-pap" disabled><option value="">All PAP</option></select></label>
+          <button id="reset-handling-filters" type="button" disabled>Reset filters</button>
+        </div>
+        <label class="timeline-track" for="timeline-slider"><span class="eyebrow">Situation cursor / UTC</span><input id="timeline-slider" type="range" min="0" max="0" value="0" step="1" disabled aria-describedby="timeline-help"></label>
+      </div>
+      <p id="replay-feedback" role="status"></p>
+      <p class="timeline-filter-notes muted"><span id="handling-filter-status" role="status">No data loaded. Markings belong to the data, not this viewer.</span> <span id="timeline-filter-status">No data at the cursor.</span></p>
+      <p id="timeline-help" class="muted">Play returns to the latest available snapshot; click again to pause. Scrub to the past, then Replay to advance to the end. This is source-time reconstruction of exported claims, not prior knowledge or a live feed.</p>
+      <details id="unplaced-details"><summary id="unplaced-summary">Unplaced source times / 0</summary><p class="muted">These claims have no resolved source time. They are excluded from every timed graph, never assigned an ingestion time.</p><ul id="unplaced-events"></ul></details>
+    </section>
+    </div>
+
+    <div id="projection" hidden>
+      <details id="snapshot-audit">
+        <summary>Snapshot audit / handling filters apply; outside the timeline cursor</summary>
+      <section id="overview" aria-labelledby="overview-title">
+        <div class="section-heading"><div><p class="eyebrow">01 / scoped overview</p><h2 id="overview-title">Current selection</h2></div><span id="freshness" class="badge warning">UNKNOWN</span></div>
+        <div class="panel">
+          <dl id="context" class="context-grid"></dl>
+          <div id="data-markings" class="handling-strip" aria-label="Markings on matching data"></div>
+          <p class="muted">Data markings, not a viewer classification. Public synthetic material only; filters grant no disclosure or action authority.</p>
+          <p id="context-note" class="muted">Collaboration, continuity readiness and conflict tracking are not implemented.</p>
+        </div>
+        <div class="metrics">
+          <article class="metric"><p id="claim-label">Reported claims</p><strong id="claim-count">-</strong><small id="claim-note">Latest finding revisions in this snapshot</small></article>
+          <article class="metric"><p id="unresolved-label">Unresolved event times</p><strong id="unresolved-count">-</strong><small id="unresolved-note">Not placed on a guessed timeline</small></article>
+          <article class="metric"><p id="record-label">Record revisions</p><strong id="record-count">-</strong><small id="record-note">Includes retained historical revisions</small></article>
+          <article class="metric"><p>Verified defensive effect</p><strong class="unknown-value">Unknown</strong><small>No independent validation inputs</small></article>
+        </div>
+        <p class="muted">Counts describe this export only, not attackers, incident impact or coverage. Observation window and completeness are unknown.</p>
+      </section>
+
+      <section id="activity" aria-labelledby="activity-title">
+        <div class="section-heading"><div><p class="eyebrow">02 / reported activity</p><h2 id="activity-title">Claims &amp; source times</h2></div></div>
+        <p id="activity-note" class="muted">Input order, not inferred chronology. Accepted access is not proof of compromise; denied access is not proof of protection.</p>
+        <div class="panel table-panel"><table><caption id="activity-caption">All reported claims from latest finding revisions; none filtered out.</caption><thead><tr><th id="activity-time" scope="col">Source time / UTC</th><th id="activity-claim" scope="col">Reported claim</th><th id="activity-outcome" scope="col">Outcome</th><th scope="col">Evidence</th></tr></thead><tbody id="activity-rows"></tbody></table></div>
+      </section>
+
+      <section id="evidence" aria-labelledby="evidence-title">
+        <div class="section-heading"><div><p class="eyebrow">03 / evidence index</p><h2 id="evidence-title">Pinned record revisions</h2></div></div>
+        <p class="muted">Select a record for provenance, source restrictions and exact references. Digests are not signatures or proof of authenticity.</p>
+        <div class="panel table-panel"><table><caption id="record-caption">Every record revision included in this projection.</caption><thead><tr><th scope="col">Record</th><th id="record-type" scope="col">Type / revision</th><th id="record-time" scope="col">Created / valid until (UTC)</th><th scope="col">Details</th></tr></thead><tbody id="record-rows"></tbody></table></div>
+        <details class="panel provenance"><summary>Snapshot provenance &amp; binding</summary><dl id="snapshot-details" class="detail-grid"></dl></details>
+      </section>
+      </details>
+    </div>
+
+    <details id="boundaries">
+      <summary>Capabilities &amp; gaps</summary>
+      <div class="section-heading"><div><p class="eyebrow">04 / capabilities &amp; gaps</p><h2 id="boundaries-title">What this view cannot establish</h2></div></div>
+      <div class="gap-grid">
+        <article class="panel"><h3>Attribution &amp; mappings</h3><p>Actor identity, ARTEX use and human/automation attribution are unestablished. ATT&amp;CK, CAPEC and D3FEND remain unknown; no pinned catalog is evaluated here.</p></article>
+        <article class="panel"><h3>Defense &amp; business function</h3><p>DNA, antigens, deployment, eviction, impact and retained legitimate function have no implemented data source. Missing results are not successes.</p></article>
+        <article class="panel"><h3>Authority &amp; isolation</h3><p>No authentication, approval service, private-data export or revocation control. Folder permission is not authorization. Native OS/network isolation remains required.</p></article>
+      </div>
+    </details>
+    </div>
+    <footer><p>01 | ARDEX / Campaign console &amp; situation dashboard<span class="footer-note">Local assets. No web server. No uploads. No browser storage.</span></p><div class="brand-signature"><img class="brand-logo" src="assets/sopra-steria-logo.svg" width="530" height="71" alt="Sopra Steria"></div></footer>
+  </main>
+  <dialog id="record-dialog" aria-labelledby="record-title">
+    <div class="section-heading"><h2 id="record-title">Record detail</h2><button id="close-dialog" type="button" autofocus>Close</button></div>
+    <dl id="record-details" class="detail-grid"></dl>
+  </dialog>
+  <noscript>This read-only dashboard needs JavaScript enabled for local snapshot parsing. No data has been read.</noscript>
+</body>
+</html>

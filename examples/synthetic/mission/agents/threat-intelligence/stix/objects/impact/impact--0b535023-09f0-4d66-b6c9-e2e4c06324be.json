@@ -1,0 +1,32 @@
+{
+  "type": "bundle",
+  "id": "bundle--7c4819fc-65dc-4254-8320-818b294641ad",
+  "objects": [
+    {
+      "type": "impact",
+      "spec_version": "2.1",
+      "id": "impact--0b535023-09f0-4d66-b6c9-e2e4c06324be",
+      "created_by_ref": "identity--7907f34f-6892-432b-be07-fd5dfc9df3ce",
+      "created": "2025-03-04T09:00:00.000Z",
+      "modified": "2025-03-04T09:00:00.000Z",
+      "impact_category": "confidentiality",
+      "description": "Suspected loss: mailbox items were read; transfer to the attacker is not established.",
+      "start_time": "2025-03-03T10:05:00Z",
+      "end_time": "2025-03-03T10:30:00Z",
+      "impacted_refs": [
+        "user-account--4abb429c-97ae-589e-ad6d-82a1ad45cb81"
+      ],
+      "extensions": {
+        "extension-definition--7cc33dd6-f6a1-489b-98ea-522d351d71b9": {
+          "extension_type": "new-sdo"
+        },
+        "confidentiality-ext": {
+          "loss_type": "suspected-loss"
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421"
+      ]
+    }
+  ]
+}

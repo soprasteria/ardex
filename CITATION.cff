@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+title: "ARDEX: Artificial intelligence Response and Defense Execution"
+message: "If you use ARDEX in your defensive research, benchmarks, or blue-team workflows, please cite it using the metadata below."
+type: software
+version: "0.1.0"
+license: AGPL-3.0-only
+repository-code: "https://github.com/soprasteria/ardex"
+url: "https://github.com/soprasteria/ardex"
+authors:
+  - name: "Sopra Steria"
+    website: "https://www.soprasteria.com"
+abstract: >-
+  ARDEX is an open-source, LLM-CLI-native defensive agentic AI framework built
+  to investigate, detect, model (Attack Path DNA), and inoculate authorized
+  environments (Defensive Antigens) against automated and AI-assisted offensive
+  security frameworks such as ARTEX, PentAGI, PentestGPT, HexStrike AI, CAI,
+  and equivalents.
+keywords:
+  - cybersecurity
+  - defensive-security
+  - agentic-ai
+  - blue-team
+  - incident-response
+  - llm-cli
+  - mitre-attack
+  - d3fend
+  - stix
+  - threat-hunting

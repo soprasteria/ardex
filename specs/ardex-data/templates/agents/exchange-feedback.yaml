@@ -1,0 +1,17 @@
+# Unbound blueprint for schemas/exchange-feedback.schema.json. Fails validation by design.
+# Path: agents/<consumer-role>/exchange/feedback/<YYYYMMDDTHHMMSSfffZ>--<feedback-uuid>.yaml
+template_only: true
+schema_version: ardex-data.exchange-feedback/1
+feedback_id: null
+supersedes: null
+consumer_role: null
+product_role: null
+exchange_id: null            # X-nn from definitions/agent-exchange.yaml
+product_ref: null
+usefulness: null             # actionable | partially-actionable | not-actionable | incorrect
+issues: []                   # stale | incomplete | wrong | unclear | unusable | false-positive | handling
+effect_enabled: null         # decision | detection | hunt | qualification | countermeasure | dna-revision | profile-update | none
+effect_refs: []
+requested_change: null
+created_at: null
+metadata: null

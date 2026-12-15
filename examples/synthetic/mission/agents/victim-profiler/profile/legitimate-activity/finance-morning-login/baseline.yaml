@@ -1,0 +1,109 @@
+record_type: legitimate-activity-baseline
+baseline_key: finance-morning-login
+platform_keys:
+- identity-provider
+- mail
+business_activity_refs:
+- month-end-close
+observation_window:
+  start: '2025-01-06T00:00:00Z'
+  end: '2025-02-28T23:59:59Z'
+source_refs:
+- evidence/manifests/synthetic-signin-baseline.yaml
+patterns:
+- who_role: finance analyst
+  action: interactive login
+  from_where: head-office network 192.0.2.0/26
+  when: 07:30-09:00 UTC weekdays
+  frequency: 1-3 per day
+  through: managed laptop
+known_exceptions:
+- travel weeks declared by the finance lead
+owner_confirmation_ref: null
+limitations:
+- no data for weekends
+metadata:
+  schema_version: ardex-data.metadata/1
+  metadata_id: f5c77279-cae4-4274-97cd-fa75c519b265
+  record_ref: agents/victim-profiler/profile/legitimate-activity/finance-morning-login/baseline.yaml
+  scope:
+    namespace_id: 6f1c2a3b-4d5e-4f60-8a71-92b3c4d5e6f7
+    threat_actor_key: ta001
+    campaign_key: ta001-campaign001
+    attack_key: ta001-campaign001-attack001
+    campaign_id: 0b7c1d2e-3f40-4a51-9b62-c7d8e9f0a1b2
+    mode: learning
+    customer_id: registry/customers/synthetic-victim.yaml
+    case_id: cases/synthetic-case-001
+    context_ref: contexts/ta001-campaign001-attack001.yaml
+  producer:
+    role: victim-profiler
+    identity_ref: registry/identities/victim-profiler.yaml
+    instance_id: ee63828e-0501-4cf2-b852-46842e6862ec
+    coordination_context_ref: contexts/ta001-campaign001-attack001.yaml
+  handling:
+    classification: internal
+    policy_ref: policies/handling.yaml
+    tlp:
+      status: known
+      source_markings: []
+      source_marking_absence: Synthetic learning fixture; markings assigned by the
+        fixture author.
+      profile_ref: policies/handling-profile.yaml
+      effective_label: TLP:AMBER
+      effective_restriction_refs:
+      - policies/handling-profile.yaml#TLP:AMBER
+      permission_refs:
+      - policies/handling-profile.yaml#synthetic-learning
+    pap:
+      status: known
+      source_markings: []
+      source_marking_absence: Synthetic learning fixture; markings assigned by the
+        fixture author.
+      profile_ref: policies/handling-profile.yaml
+      effective_label: PAP:AMBER
+      effective_restriction_refs:
+      - policies/handling-profile.yaml#PAP:AMBER
+      permission_refs:
+      - policies/handling-profile.yaml#synthetic-learning
+    additional_restriction_refs: []
+    permitted_recipient_refs: []
+    permitted_processing_refs: []
+    retention_ref: policies/retention.yaml
+    legal_hold_ref: null
+  enrichment:
+    attack:
+      mapping_status: unknown
+      entries: []
+      reason: Mapping recorded on the STIX objects.
+      gap_owner_ref: registry/identities/threat-intelligence.yaml
+      review_ref: null
+      mapping_confidence: unknown
+      confidence_basis: Not assessed in this synthetic record.
+    capec:
+      mapping_status: unknown
+      entries: []
+      reason: Mapping recorded on the STIX objects.
+      gap_owner_ref: registry/identities/threat-intelligence.yaml
+      review_ref: null
+      mapping_confidence: unknown
+      confidence_basis: Not assessed in this synthetic record.
+    d3fend:
+      mapping_status: unknown
+      entries: []
+      reason: Mapping recorded on the STIX objects.
+      gap_owner_ref: registry/identities/threat-intelligence.yaml
+      review_ref: null
+      mapping_confidence: unknown
+      confidence_basis: Not assessed in this synthetic record.
+  provenance:
+    source_refs: []
+    evidence_refs: []
+    derived_from: []
+    created_at: '2025-03-04T09:00:00Z'
+    time_policy_ref: policies/time.yaml
+  lifecycle:
+    temporary: false
+    confirmation: unconfirmed
+    confirmation_ref: null
+    supersedes: null

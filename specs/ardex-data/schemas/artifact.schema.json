@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ardex-data:artifact:1",
+  "title": "Integrity-bound native artifact companion",
+  "type": "object", "additionalProperties": false,
+  "required": [
+    "schema_version", "artifact_id", "revision", "artifact_kind", "format",
+    "media_type", "location", "sha256", "byte_length", "native_validation_ref", "metadata"
+  ],
+  "properties": {
+    "schema_version": {"const": "ardex-data.artifact/1"},
+    "artifact_id": {"$ref": "urn:ardex-data:metadata:1#/$defs/uuid"},
+    "revision": {"type": "integer", "minimum": 1},
+    "artifact_kind": {
+      "enum": [
+        "raw-evidence", "custody-receipt", "specialist-record", "stix",
+        "timeline", "assessment", "dna", "antigen", "hunt", "detection-rule",
+        "configuration", "script", "command", "patch", "recovery-plan",
+        "deception-plan", "lesson", "playbook", "proposal", "release-receipt",
+        "execution-receipt", "validation-result", "task", "checkpoint",
+        "handoff", "decision-summary", "index", "audit-receipt",
+        "stix-contribution", "stix-curation-decision", "analysis",
+        "qualification", "evidence-review", "dna-context", "alert",
+        "tracking-correlation", "tracking-decision", "hunt-result",
+        "posture-item", "security-kit", "lifecycle-transition", "defense-test",
+        "victim-profile", "legitimate-activity-baseline", "activity-event"
+      ]
+    },
+    "format": {
+      "enum": [
+        "original", "stix2.1", "cacao2.0", "json", "yaml", "csv",
+        "markdown", "native-configuration", "native-script", "command-text",
+        "patch", "native-detection-rule"
+      ]
+    },
+    "media_type": {"type": "string", "minLength": 3, "pattern": "^[^\\s/]+/[^\\s]+$"},
+    "location": {
+      "oneOf": [
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["kind", "path"],
+          "properties": {
+            "kind": {"const": "git"},
+            "path": {"$ref": "urn:ardex-data:metadata:1#/$defs/relativePath"}
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["kind", "service_ref", "object_ref"],
+          "properties": {
+            "kind": {"const": "protected-service"},
+            "service_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+            "object_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"}
+          }
+        }
+      ]
+    },
+    "sha256": {"$ref": "urn:ardex-data:metadata:1#/$defs/sha256"},
+    "byte_length": {"type": "integer", "minimum": 0},
+    "native_validation_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/optionalRef"},
+    "metadata": {"$ref": "urn:ardex-data:metadata:1#/$defs/missionMetadata"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"artifact_kind": {"const": "raw-evidence"}}},
+      "then": {"properties": {"format": {"const": "original"}}}
+    },
+    {
+      "if": {"properties": {"artifact_kind": {"const": "stix"}}},
+      "then": {"properties": {"format": {"const": "stix2.1"}}}
+    },
+    {
+      "if": {"properties": {"artifact_kind": {"const": "playbook"}}},
+      "then": {"properties": {"format": {"const": "cacao2.0"}}}
+    },
+    {
+      "if": {
+        "properties": {
+          "metadata": {"properties": {"lifecycle": {"properties": {"confirmation": {"const": "confirmed"}}}}}
+        }
+      },
+      "then": {"properties": {"native_validation_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"}}}
+    }
+  ]
+}

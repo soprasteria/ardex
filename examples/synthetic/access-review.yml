@@ -1,0 +1,41 @@
+---
+profile: ardex.synthetic-replay/1
+environment_kind: synthetic
+classification: public
+scenario_id: synthetic-access-review
+context:
+  campaign_id: synthetic-campaign
+  time_policy_ref: synthetic-time-policy-1
+  customer_id: synthetic-customer
+  case_id: synthetic-case
+  mode: learning
+  scope_ref: synthetic-scope-1
+  interaction_policy_ref: synthetic-interaction-policy-1
+  handling_policy_ref: synthetic-handling-policy-1
+  coordination_context_ref: synthetic-coordination-context-1
+  producer_instance_id: synthetic-instance-1
+  coordination_mode: standalone
+  reference_timezone: UTC
+generated_at: "2026-01-01T00:01:00Z"
+valid_until: "2026-01-01T00:11:00Z"
+source_authority: synthetic-fixture-author
+source_permission_ref: synthetic-public-fixture-permission
+retention_ref: synthetic-demo-retention
+tlp: TLP:CLEAR
+pap: PAP:CLEAR
+events:
+  - event_id: synthetic-event-1
+    timestamp: "2026-01-01T01:00:00+01:00"
+    principal_id: synthetic-user-1
+    resource_id: synthetic-service-1
+    outcome: denied
+  - event_id: synthetic-event-2
+    timestamp: "2026-01-01T00:00:10Z"
+    principal_id: synthetic-user-1
+    resource_id: synthetic-service-1
+    outcome: accepted
+  - event_id: synthetic-event-3
+    timestamp: "2026-01-01T00:00:20"
+    principal_id: synthetic-user-2
+    resource_id: synthetic-service-1
+    outcome: unknown

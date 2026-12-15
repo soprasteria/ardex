@@ -1,0 +1,32 @@
+template_only: true
+record_type: evidence-manifest
+record_envelope_ref: null
+artifact_manifest_ref: null
+evidence_id: null
+original_name: null
+original_media_type: null
+original_encoding: null
+original_byte_length: null
+original_sha256: null
+source_identity_ref: null
+source_context:
+  environment_kind: null
+  content_origin: null
+  deception_plan_ref: null
+collection:
+  collector_identity_ref: null
+  authorized_collection_ref: null
+  method_ref: null
+  original_source_time: null
+  source_time_resolution: unknown
+  collection_time: null
+  ingestion_time: null
+  time_policy_ref: null
+storage:
+  protected_service_ref: null
+  original_object_ref: null
+  custody_receipt_ref: null
+  byte_verification_ref: null
+derived_artifact_refs: []
+known_gaps: []
+metadata: null

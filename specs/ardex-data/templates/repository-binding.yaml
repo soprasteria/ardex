@@ -1,0 +1,14 @@
+template_only: true
+namespace_id: null
+git_repository_identity_ref: null
+threat_actor_key: null
+threat_actor_object_id: null
+disclosure_cohort_ref: null
+retention_policy_ref: null
+approved_root_main_commit: null
+registry_branch: registry-main
+registry_authority_ref: null
+permitted_scope_refs: []
+protected_service_refs: []
+host_control_verification_ref: null
+metadata: null

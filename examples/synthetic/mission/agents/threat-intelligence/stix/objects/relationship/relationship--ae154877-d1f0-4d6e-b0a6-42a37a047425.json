@@ -1,0 +1,20 @@
+{
+  "type": "bundle",
+  "id": "bundle--b72ae806-df60-43c2-9fc9-09e276fa4ece",
+  "objects": [
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--ae154877-d1f0-4d6e-b0a6-42a37a047425",
+      "created_by_ref": "identity--7907f34f-6892-432b-be07-fd5dfc9df3ce",
+      "created": "2025-03-04T09:00:00.000Z",
+      "modified": "2025-03-04T09:00:00.000Z",
+      "relationship_type": "targets",
+      "source_ref": "attack-pattern--f69fc5ef-6304-400b-afc5-992f19740d4a",
+      "target_ref": "user-account--4abb429c-97ae-589e-ad6d-82a1ad45cb81",
+      "object_marking_refs": [
+        "marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+template_only: true
+record_type: evidence-review
+manifest_ref: null
+state: null                  # pending | in-analysis | analysed | out-of-scope
+reason: null
+deadline: null
+produced_element_refs: []    # STIX IDs
+gaps: []
+updated_at: null
+metadata: null

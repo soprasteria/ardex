@@ -1,0 +1,15 @@
+{
+  "schema_version": "ardex.paperwork-event/1",
+  "actor": "ardex",
+  "campaign_id": "example-paperwork",
+  "session_id": "example-s01",
+  "run_id": "example-defense",
+  "tlp": "TLP:CLEAR",
+  "pap": "PAP:CLEAR",
+  "id": "example-prompt",
+  "source_at": "2026-12-05T00:00:02Z",
+  "kind": "prompt",
+  "summary": "A written request for baseline questions was recorded locally.",
+  "evidence": [],
+  "content": "Before proposing a defense, list the target workload, evidence and authorization facts still needed. Do not execute actions."
+}

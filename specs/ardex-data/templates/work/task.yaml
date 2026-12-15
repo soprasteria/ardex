@@ -1,0 +1,17 @@
+template_only: true
+record_type: mission-task
+record_envelope_ref: null
+task_id: null
+owner_instance_id: null
+owner_branch: null
+assignment_ref: null
+ownership_revision_ref: null
+expected_prior_revision_ref: null
+objective: null
+permitted_input_refs: []
+expected_artifact_kinds: []
+resource_and_time_limits_ref: null
+checkpoint_refs: []
+accepted_handoff_ref: null
+state: null
+metadata: null

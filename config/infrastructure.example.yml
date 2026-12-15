@@ -1,0 +1,32 @@
+---
+# Design template with empty scope/storage bindings, not operational authorization.
+# Fill a copy only in approved ARDEX-private storage outside the checkout.
+ardex_configuration:
+  template_version: 2
+  application: ardex
+  context:
+    campaign_id: ""
+    mode: ""
+    customer_id: ""
+    case_id: ""
+  scope_ref: ""
+  interaction_policy_ref: ""
+  collaboration:
+    mode: standalone
+    instance_id: ""
+    local_data_root: ""
+    shared_data_root: ""
+    shared_store_id: ""
+  sources:
+    - source_id: ""
+      access_route: ""
+      provider: ""
+      target_ref: ""
+      principal_ref: ""
+      connector_ref: ""
+      credentials:
+        storage: ansible-vault
+        format: yaml
+        path: ""
+        vault_id: ""
+        credential_ref: ""

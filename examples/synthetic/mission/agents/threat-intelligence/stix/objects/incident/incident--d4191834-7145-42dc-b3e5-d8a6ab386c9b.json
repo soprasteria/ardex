@@ -1,0 +1,38 @@
+{
+  "type": "bundle",
+  "id": "bundle--46d5e980-43a2-41f2-bbb1-b0dc85be9e33",
+  "objects": [
+    {
+      "type": "incident",
+      "spec_version": "2.1",
+      "id": "incident--d4191834-7145-42dc-b3e5-d8a6ab386c9b",
+      "created_by_ref": "identity--7907f34f-6892-432b-be07-fd5dfc9df3ce",
+      "created": "2025-03-04T09:00:00.000Z",
+      "modified": "2025-03-04T09:00:00.000Z",
+      "name": "Attack 001: phishing to mailbox collection",
+      "description": "Synthetic attack used to exercise the mission dashboard.",
+      "extensions": {
+        "extension-definition--ef765651-680c-498d-9894-99799f2fa126": {
+          "extension_type": "property-extension",
+          "determination": "confirmed",
+          "investigation_status": "open",
+          "event_refs": [
+            "event--ff2e1efd-8ed8-47b1-afd8-aa6823bd0348",
+            "event--43ab0de5-c1b7-49fc-855d-371d9ce66950",
+            "event--b61e3cf5-cd9c-4c2e-8624-bd985d393f5d"
+          ],
+          "impact_refs": [
+            "impact--0b535023-09f0-4d66-b6c9-e2e4c06324be"
+          ],
+          "task_refs": [
+            "task--4a52e9ce-2308-4a91-ac9f-6039e4e43725",
+            "task--6fbae5ff-525d-4505-b8dd-3f826baf43d7"
+          ]
+        }
+      },
+      "object_marking_refs": [
+        "marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421"
+      ]
+    }
+  ]
+}

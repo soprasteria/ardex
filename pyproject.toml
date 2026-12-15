@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ardex"
+version = "0.1.0"
+description = "ARDEX 0.1 — LLM-CLI defensive agentic AI framework with local synthetic utilities and read-only console"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "AGPL-3.0-only"}
+dependencies = [
+    "pydantic>=2.10,<3",
+    "PyYAML>=6.0.2,<7",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3,<10"]
+browser-test = ["playwright>=1.56,<2"]
+
+[project.scripts]
+ardex = "ardex.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+ardex = ["web/*.html", "web/*.css", "web/*.js", "web/assets/*.svg", "web/assets/*.png", "web/assets/NOTICE.md"]
+
+[tool.setuptools.exclude-package-data]
+ardex = ["web/published/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

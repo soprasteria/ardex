@@ -1,0 +1,145 @@
+{
+  "$schema": "schemas/repository-policy.schema.json",
+  "schema_version": "ardex-data.policy/1",
+  "status": "scaffold",
+  "agent_entrypoint": "AGENTS.md",
+  "required_documents": [
+    "definitions/data-contract.md",
+    "definitions/mission-data.md",
+    "definitions/agent-exchange.md",
+    "definitions/identifiers.md",
+    "definitions/git-workflow.md",
+    "definitions/handling.md",
+    "definitions/standards.md",
+    "definitions/acceptance.md"
+  ],
+  "data_only": true,
+  "threat_actors_per_repository": 1,
+  "main": {
+    "branch": "main",
+    "purpose": "rules-structure-templates-only",
+    "operational_data_allowed": false,
+    "data_branch_ancestry_allowed": false
+  },
+  "registry": {
+    "branch": "registry-main",
+    "created_from": "main",
+    "purpose": "identity-allocation-and-ownership-only",
+    "allocation": "serialized-compare-and-set",
+    "reuse_ids": false
+  },
+  "branches": {
+    "attack_main": {
+      "template": "{attack_key}-main",
+      "created_from": "main",
+      "allow_potential_attack": true
+    },
+    "worker": {
+      "template": "{attack_key}-{contributor_key}",
+      "created_from": "{attack_key}-main",
+      "username_preferred": true,
+      "fallback_template": "ardex{sequence:03d}",
+      "fallback_on": [
+        "username-unavailable",
+        "username-unverified",
+        "username-unsafe-or-reserved",
+        "username-already-owned-by-another-instance"
+      ],
+      "exclusive_instance_ownership": true
+    },
+    "promotion": {
+      "template": "promote/{attack_key}/{promotion_id}",
+      "created_from": "{attack_key}-main"
+    }
+  },
+  "reads": {
+    "preferred": "attack-main",
+    "own_worker_overlay": "explicit-and-labelled-unconfirmed",
+    "other_worker_drafts": "denied-by-default"
+  },
+  "writes": {
+    "destination": "owned-worker-branch",
+    "commit_after": "every-logical-data-change",
+    "include_temporary_data": true,
+    "explanatory_commit_message": true,
+    "staging": "explicit-path-allowlist",
+    "commit_failure": "preserve-work-pause-writes-report",
+    "automatic_push_authorization": false
+  },
+  "promotion": {
+    "eligible": "confirmed-non-temporary-authorized",
+    "method": "selected-snapshot-on-clean-attack-main-history",
+    "include_approved_dependencies": true,
+    "merge_worker_history": false,
+    "expected_target_commit_required": true,
+    "conflict_resolution": "explicit-record-owner-review"
+  },
+  "handling": {
+    "metadata_required_for_temporary_data": true,
+    "raw_evidence_transformation": "forbidden",
+    "real_evidence_storage": "external-protected-evidence-service",
+    "git_raw_evidence": "approved-public-or-synthetic-only",
+    "unknown_markings": "block-dependent-use",
+    "branches_are_access_controls": false,
+    "execution_from_repository": "forbidden",
+    "training_mode": {
+      "policy_ref": "training-default-tlp-green",
+      "applies_to_mode": "training",
+      "effective_tlp": "TLP:GREEN",
+      "confidential_data": false,
+      "unmarked_tlp": "TLP:GREEN",
+      "missing_pap": "PAP:CLEAR",
+      "explicit_pap": "unchanged",
+      "other_modes": "unchanged"
+    }
+  },
+  "paths": {
+    "registry": "registry",
+    "context": "context",
+    "evidence": "evidence",
+    "processed": "processed",
+    "knowledge": "knowledge",
+    "actions": "actions",
+    "agents": "agents",
+    "work": "work",
+    "indexes": "indexes",
+    "promotions": "promotions",
+    "audit": "audit",
+    "stix_graph": "agents/threat-intelligence/stix/objects",
+    "stix_companions": "agents/threat-intelligence/stix/companions",
+    "stix_curation": "agents/threat-intelligence/stix/curation",
+    "stix_graph_bundles": "indexes/stix",
+    "investigation_analysis": "agents/investigation/analysis",
+    "attack_path_dna": "agents/investigation/dna",
+    "detections": "agents/detection/detections",
+    "alerts": "agents/detection/alerts",
+    "live_tracking": "agents/detection/tracking",
+    "hunts": "agents/detection/hunts",
+    "defense_posture": "agents/response/posture",
+    "kill_chain_antigens": "agents/response/antigens",
+    "security_kits": "agents/response/kits",
+    "victim_profile": "agents/victim-profiler/profile",
+    "agent_exchange_catalog": "definitions/agent-exchange.yaml"
+  },
+  "schemas": {
+    "metadata": "schemas/metadata.schema.json",
+    "identity": "schemas/identity.schema.json",
+    "artifact": "schemas/artifact.schema.json",
+    "branch_owner": "schemas/branch-owner.schema.json",
+    "promotion": "schemas/promotion.schema.json",
+    "qualification": "schemas/qualification.schema.json",
+    "lifecycle_item": "schemas/lifecycle-item.schema.json",
+    "activity_event": "schemas/activity-event.schema.json",
+    "agent_exchange_catalog": "schemas/agent-exchange-catalog.schema.json",
+    "exchange_request": "schemas/exchange-request.schema.json",
+    "exchange_response": "schemas/exchange-response.schema.json",
+    "exchange_feedback": "schemas/exchange-feedback.schema.json",
+    "exchange_cursor": "schemas/exchange-cursor.schema.json"
+  },
+  "standards_lock": "references/sources.lock.yaml",
+  "implementation": {
+    "runtime_adapter_installed": false,
+    "git_server_controls_configured": false,
+    "automatic_committer_installed": false
+  }
+}

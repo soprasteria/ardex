@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ardex-data:exchange-cursor:1",
+  "title": "Read position of one role instance over the exchanges it consumes",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "role",
+    "instance_key",
+    "attack_main_commit",
+    "read_at",
+    "positions"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "ardex-data.exchange-cursor/1"
+    },
+    "role": {
+      "enum": [
+        "victim-profiler",
+        "investigation",
+        "detection",
+        "threat-intelligence",
+        "vulnerability-management",
+        "response",
+        "risk-evaluation",
+        "deception",
+        "command-and-control"
+      ]
+    },
+    "instance_key": {
+      "$ref": "urn:ardex-data:metadata:1#/$defs/instanceKey"
+    },
+    "attack_main_commit": {
+      "$ref": "urn:ardex-data:metadata:1#/$defs/gitCommit"
+    },
+    "read_at": {
+      "$ref": "urn:ardex-data:metadata:1#/$defs/utcTimestamp"
+    },
+    "positions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "exchange_id",
+          "last_processed_ref",
+          "processed_at",
+          "deferred_refs"
+        ],
+        "properties": {
+          "exchange_id": {
+            "type": "string",
+            "pattern": "^X-[0-9]{2}$"
+          },
+          "last_processed_ref": {
+            "$ref": "urn:ardex-data:metadata:1#/$defs/optionalRef"
+          },
+          "processed_at": {
+            "anyOf": [
+              {
+                "$ref": "urn:ardex-data:metadata:1#/$defs/utcTimestamp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "deferred_refs": {
+            "$ref": "urn:ardex-data:metadata:1#/$defs/refs"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ardex-data:activity-event:1",
+  "title": "One visible agent activity event",
+  "type": "object", "additionalProperties": false,
+  "required": [
+    "schema_version", "event_id", "occurred_at", "action", "summary",
+    "goal", "input_refs", "output_refs", "blocker", "metadata"
+  ],
+  "properties": {
+    "schema_version": {"const": "ardex-data.activity-event/1"},
+    "event_id": {"$ref": "urn:ardex-data:metadata:1#/$defs/uuid"},
+    "occurred_at": {"$ref": "urn:ardex-data:metadata:1#/$defs/utcTimestamp"},
+    "action": {
+      "enum": [
+        "started", "consumed", "produced", "updated", "decided", "requested",
+        "handed-off", "blocked", "completed", "failed"
+      ]
+    },
+    "summary": {"type": "string", "minLength": 1, "maxLength": 500},
+    "goal": {
+      "enum": [
+        "understand-victim", "collect-evidence", "analyse-and-qualify",
+        "build-attack-path-dna", "maintain-stix-graph", "detect-and-track",
+        "hunt", "design-antigen", "build-security-kit", "defend-and-test",
+        "assess-risk", "coordinate"
+      ]
+    },
+    "input_refs": {"$ref": "urn:ardex-data:metadata:1#/$defs/refs"},
+    "output_refs": {"$ref": "urn:ardex-data:metadata:1#/$defs/refs"},
+    "blocker": {"anyOf": [{"type": "string", "minLength": 1}, {"type": "null"}]},
+    "metadata": {"$ref": "urn:ardex-data:metadata:1#/$defs/missionMetadata"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"action": {"enum": ["blocked", "failed"]}}},
+      "then": {"properties": {"blocker": {"type": "string"}}}
+    },
+    {
+      "if": {"properties": {"action": {"enum": ["produced", "updated", "decided"]}}},
+      "then": {"properties": {"output_refs": {"minItems": 1}}}
+    },
+    {
+      "if": {"properties": {"action": {"const": "consumed"}}},
+      "then": {"properties": {"input_refs": {"minItems": 1}}}
+    }
+  ]
+}

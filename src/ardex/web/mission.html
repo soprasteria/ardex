@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en" data-brand-mode="light-corporate">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>ARDEX | Mission data viewer</title>
+  <link rel="stylesheet" href="brand.css">
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="mission.css">
+  <script defer src="dashboard-core.js"></script>
+  <script defer src="mission-core.js"></script>
+  <script defer src="mission-view.js"></script>
+</head>
+<body class="mission-page">
+  <a class="skip-link" href="#main">Skip to mission data</a>
+  <main id="main">
+    <header class="page-header">
+      <div class="workspace-brand"><span class="brand-mark" aria-hidden="true">A</span><div><p class="eyebrow">ARDEX / read-only mission data</p><h1>One attack. Every agent's view.</h1></div></div>
+      <nav class="interface-links" aria-label="Interfaces"><a href="index.html">Situation</a><a href="paperwork.html">Paperwork</a><a href="mission.html" aria-current="page">Mission</a></nav>
+      <span id="status-badge" class="badge">NO DATA</span>
+    </header>
+    <p class="notice"><strong>Public synthetic data only.</strong> Read-only projection of an <code>ardex-data</code> attack tree. No live collection, command channel, approval or agent execution. Verdicts, impact and lifecycle states are recorded claims, not proof. ARDEX never accesses ARTEX.</p>
+    <noscript>JavaScript is required to read a local mission snapshot.</noscript>
+
+    <details id="connection-panel" class="panel connection-panel" open>
+      <summary>Local mission snapshot <span id="connection-badge" class="badge">NOT CONNECTED</span></summary>
+      <p id="browser-support" class="muted">Checking read-only folder support...</p>
+      <p class="muted">Select only the dedicated output folder of <code>ardex mission</code>. Only <code>ardex-mission.json</code> is read. Never select customer, credential, supervisor or adversary-tool folders.</p>
+      <div class="controls">
+        <button id="open-folder" class="primary" type="button">Choose mission folder</button>
+        <label class="file-control">Open historical snapshot <input id="snapshot-file" type="file" accept=".json,application/json"></label>
+        <label class="interval-label" for="poll-interval">Poll every <input id="poll-interval" type="number" min="1" max="300" step="1" value="5"> seconds</label>
+        <button id="pause-reads" type="button" disabled>Pause reads</button>
+        <button id="clear" type="button" disabled>Clear &amp; disconnect</button>
+      </div>
+      <p id="control-feedback" role="status" aria-live="polite"></p>
+      <p id="read-status" role="status" aria-live="polite">Waiting for an explicitly selected snapshot. No data loaded.</p>
+      <dl class="health-grid three-columns">
+        <div><dt>Last successful read (UTC)</dt><dd id="last-read">Not read</dd></div>
+        <div><dt>Error code</dt><dd id="error-code">None</dd></div>
+        <div><dt>Last generation rendered (UTC)</dt><dd id="render-at">Not rendered</dd></div>
+      </dl>
+    </details>
+
+    <section id="empty-state" class="empty-state" aria-labelledby="empty-title">
+      <span class="empty-symbol" aria-hidden="true">[ ]</span>
+      <h2 id="empty-title">No mission data loaded</h2>
+      <p>Export a synthetic attack tree with <code>ardex mission --data-root &lt;attack-tree&gt; --output-directory &lt;folder&gt;</code>, then choose that folder or open its <code>ardex-mission.json</code>.</p>
+      <p class="muted">Nothing is shown until a valid snapshot is read. No example or placeholder data is displayed.</p>
+    </section>
+
+    <div id="workspace" hidden>
+      <section id="context-bar" class="panel context-bar" aria-label="Mission context">
+        <dl id="context-list" class="mission-context"></dl>
+      </section>
+
+      <div class="mission-tabs" role="tablist" aria-label="Mission views" id="tablist">
+        <button role="tab" type="button" id="tab-relationship" data-tab="relationship" aria-controls="panel-relationship" aria-selected="true">Relationship graph</button>
+        <button role="tab" type="button" id="tab-attack" data-tab="attack" aria-controls="panel-attack" aria-selected="false" tabindex="-1">ATT&amp;CK Attack Flow</button>
+        <button role="tab" type="button" id="tab-infrastructure" data-tab="infrastructure" aria-controls="panel-infrastructure" aria-selected="false" tabindex="-1">Infrastructure Flow</button>
+        <button role="tab" type="button" id="tab-findings" data-tab="findings" aria-controls="panel-findings" aria-selected="false" tabindex="-1">Investigation findings</button>
+        <button role="tab" type="button" id="tab-times" data-tab="times" aria-controls="panel-times" aria-selected="false" tabindex="-1">Original-time timeline</button>
+        <button role="tab" type="button" id="tab-mapping" data-tab="mapping" aria-controls="panel-mapping" aria-selected="false" tabindex="-1">ATT&amp;CK mapping evidence</button>
+        <button role="tab" type="button" id="tab-objects" data-tab="objects" aria-controls="panel-objects" aria-selected="false" tabindex="-1">All STIX objects</button>
+        <button role="tab" type="button" id="tab-provenance" data-tab="provenance" aria-controls="panel-provenance" aria-selected="false" tabindex="-1">Provenance</button>
+        <button role="tab" type="button" id="tab-activity" data-tab="activity" aria-controls="panel-activity" aria-selected="false" tabindex="-1">Agent activity</button>
+        <button role="tab" type="button" id="tab-detection" data-tab="detection" aria-controls="panel-detection" aria-selected="false" tabindex="-1">Detection &amp; tracking</button>
+        <button role="tab" type="button" id="tab-dna" data-tab="dna" aria-controls="panel-dna" aria-selected="false" tabindex="-1">Attack Path DNA</button>
+        <button role="tab" type="button" id="tab-posture" data-tab="posture" aria-controls="panel-posture" aria-selected="false" tabindex="-1">Defense posture</button>
+        <button role="tab" type="button" id="tab-victim" data-tab="victim" aria-controls="panel-victim" aria-selected="false" tabindex="-1">Victim profile</button>
+      </div>
+
+      <section id="timeline" class="panel timeline-panel" aria-labelledby="timeline-heading">
+        <h2 id="timeline-heading" class="timeline-heading"><span class="eyebrow">Timeline UTC</span> <strong id="clock-time">--:--:--</strong> <strong id="clock-date" class="clock-date">No supported event time</strong></h2>
+        <div class="timeline-controls">
+          <button id="play" type="button" disabled>Play</button>
+          <label class="slider-label" for="cutoff">Cutoff <input id="cutoff" type="range" min="0" max="0" step="1" value="0" disabled></label>
+          <label class="interval-label" for="dwell"><input id="dwell" type="number" min="0.001" max="2147483" step="any" value="8" inputmode="decimal"> s / step</label>
+        </div>
+        <p id="timeline-status" class="muted" role="status">No checkpoints.</p>
+        <p class="muted small-note">Current = new evidence support in the window shown above. A forward window can include different event times: current items are not necessarily simultaneous or causally linked. STIX created/modified dates are never event ticks.</p>
+      </section>
+
+      <details id="filters" class="panel filters-panel">
+        <summary>Shared filters <span id="filter-badge" class="badge">DEFAULTS</span></summary>
+        <div class="controls">
+          <label for="filter-search">Search label or id <input id="filter-search" type="search" autocomplete="off"></label>
+          <label><input id="filter-evidence" type="checkbox"> Evidence only</label>
+          <label><input id="filter-uncurated" type="checkbox" checked> Show uncurated contributions (labelled "uncurated")</label>
+          <label><input id="filter-undated" type="checkbox"> Show undated context</label>
+          <label for="filter-tlp">Data TLP up to <select id="filter-tlp"><option value="">All TLP</option></select></label>
+          <label for="filter-pap">Data PAP up to <select id="filter-pap"><option value="">All PAP</option></select></label>
+          <button id="filter-reset" type="button">Reset filters</button>
+        </div>
+        <fieldset class="type-filters"><legend>Object types</legend><div id="filter-types" class="type-list"></div></fieldset>
+        <p id="filter-status" class="muted" role="status"></p>
+      </details>
+
+      <div id="layout" class="mission-layout">
+        <aside class="panel agent-rail" aria-labelledby="agents-title">
+          <h2 id="agents-title">Our agents</h2>
+          <p class="muted">Latest recorded activity per role (record time). Empty means no recorded activity, not an idle or healthy agent.</p>
+          <ol id="agent-list" class="agent-list"></ol>
+        </aside>
+
+        <div class="mission-panels">
+          <section id="panel-relationship" class="panel tab-panel graph-tab" role="tabpanel" aria-labelledby="tab-relationship" data-graph="relationship">
+            <div class="section-heading"><h2>Relationship graph</h2><span id="relationship-count" class="badge">NO DATA</span></div>
+            <p class="muted">Explicit STIX relationships (solid) and embedded references (dashed). Links are references, not proven attack paths or causality.</p>
+          </section>
+          <section id="panel-attack" class="panel tab-panel graph-tab" role="tabpanel" aria-labelledby="tab-attack" data-graph="attack" hidden>
+            <div class="section-heading"><h2>ATT&amp;CK Attack Flow</h2><span id="attack-count" class="badge">NO DATA</span></div>
+            <p class="muted">Action/asset flow per activity set. Local display identifiers, not an exported MITRE Attack Flow bundle. No action-to-action causal links are drawn: tactic order and timestamps cannot supply them.</p>
+          </section>
+          <section id="panel-infrastructure" class="panel tab-panel graph-tab" role="tabpanel" aria-labelledby="tab-infrastructure" data-graph="infrastructure" hidden>
+            <div class="section-heading"><h2>Infrastructure Flow</h2><span id="infrastructure-count" class="badge">NO DATA</span></div>
+            <p class="muted">Victim assets inside recorded infrastructure boundaries. Boundaries are logical groupings, not networks or trust zones. Callers are observed sources, not automatically adversary-owned machines.</p>
+          </section>
+          <section id="panel-findings" class="panel tab-panel" role="tabpanel" aria-labelledby="tab-findings" hidden></section>
+          <section id="panel-times" class="panel tab-panel" role="tabpanel" aria-labelledby="tab-times" hidden></section>
+          <section id="panel-mapping" class="panel tab-panel" role="tabpanel" aria-labelledby="tab-mapping" hidden></section>
+          <section id="panel-objects" class="panel tab-panel" role="tabpanel" aria-labelledby="tab-objects" hidden></section>
+          <section id="panel-provenance" class="panel tab-panel" role="tabpanel" aria-labelledby="tab-provenance" hidden></section>
+          <section id="panel-activity" class="panel tab-panel" role="tabpanel" aria-labelledby="tab-activity" hidden></section>
+          <section id="panel-detection" class="panel tab-panel" role="tabpanel" aria-labelledby="tab-detection" hidden></section>
+          <section id="panel-dna" class="panel tab-panel" role="tabpanel" aria-labelledby="tab-dna" hidden></section>
+          <section id="panel-posture" class="panel tab-panel" role="tabpanel" aria-labelledby="tab-posture" hidden></section>
+          <section id="panel-victim" class="panel tab-panel" role="tabpanel" aria-labelledby="tab-victim" hidden></section>
+        </div>
+
+        <details id="inspector" class="panel inspector">
+          <summary>Evidence inspector</summary>
+          <div id="inspector-body" class="inspector-body"></div>
+        </details>
+      </div>
+    </div>
+
+    <footer><p>03 | ARDEX / Mission data<span class="footer-note">Read-only local page. No web server, uploads, command channel or browser persistence. Digests are exporter-reported; browser verification is unavailable.</span></p><div class="brand-signature"><img class="brand-logo" src="assets/sopra-steria-logo.svg" width="530" height="71" alt="Sopra Steria"></div></footer>
+  </main>
+</body>
+</html>

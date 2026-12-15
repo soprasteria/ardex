@@ -1,0 +1,98 @@
+schema_version: ardex-data.sources/1
+status: reference-fingerprints-not-an-installed-registry
+inspected_on: "2026-12-05"
+automatic_network_resolution: false
+sources:
+  stix-common-objects:
+    repository: https://github.com/oasis-open/cti-stix-common-objects
+    commit: 248eaa31b9ffdf114fde8039518facdc384636ef
+    local_checkout_hint: ../../cti-stix-common-objects
+    inspected_checkout_head: 55ba7598cbd5a52577b6887871505d931d85cb61
+    profile: existing-ardex-stix2.1-output-profile
+    license_path: LICENSE.md
+    artifacts:
+      - path: extension-definition-specifications/tlp-2.0/extension-definition--60a3c5c5-0d10-413e-aab3-9e08dde9e88d.json
+        sha256: ac609443c9960af9254b5f8e36f5701bafb9f9ef448b89cb504b5ae69574c641
+        format: json-schema-draft-07
+        verification: pinned-public-bytes-equal-local-bytes
+    notes:
+      - The old profile commit is not present in the inspected local object database.
+      - Its selected TLP schema was verified using its immutable public source URL.
+      - The local checkout has unrelated index changes; use verified bytes, not its index.
+      - This pin does not install core STIX schemas or resolve their transitive dependencies.
+  cacao:
+    repository: https://github.com/oasis-open/cacao-json-schemas
+    commit: 72853294a18b7d42af84fe1cc410ac70b1366c3b
+    local_checkout_hint: ../../cacao-json-schemas
+    specification: cacao-2.0
+    schema_tree_git_id: b1a51ff0949c700bf3b6a8b208e0b433396a5230
+    license_path: LICENSE
+    artifacts:
+      - path: schemas/playbook.json
+        sha256: 99b1a45863f72ed946bac4e4a7fb5ef50d8c357980bb927fc738a07624f8bb18
+        format: json-schema-draft-07
+        verification: matches-pinned-git-blob
+    notes:
+      - Pin the entire schemas tree and resolve relative references offline.
+      - Draft-07 does not enforce the upstream unevaluatedProperties keywords.
+      - Prose, workflow semantics, unknown fields and authorization need separate checks.
+  attack-enterprise:
+    repository: https://github.com/mitre/cti
+    commit: e79c7c53d13c08cc21ba3ad77d4f8f49bf64ff07
+    local_checkout_hint: ../../mitre-attack-capec
+    release_tag: ATT&CK-v20.1
+    domain: enterprise-attack
+    license_path: LICENSE.txt
+    artifacts:
+      - path: enterprise-attack/enterprise-attack.json
+        sha256: f92e8ec8b0e6f56fa310063332ba8f7524330ef51286c1b7e5315f4d2ee0b042
+        format: stix2.0
+        verification: matches-pinned-git-blob
+    notes:
+      - This is a reference catalog, not a ready-to-export STIX 2.1 source.
+      - Mobile and ICS domains require separately selected and verified profiles.
+  capec:
+    repository: https://github.com/mitre/cti
+    commit: e79c7c53d13c08cc21ba3ad77d4f8f49bf64ff07
+    local_checkout_hint: ../../mitre-attack-capec
+    taxonomy_version: "3.9"
+    license_path: LICENSE.txt
+    artifacts:
+      - path: capec/2.1/stix-capec.json
+        sha256: ee6244f48259c1963d0507535e1843d67ba08fe58b4dfe351c1b74f9e376fa69
+        format: stix2.1
+        verification: matches-pinned-git-blob
+    notes:
+      - The directory 2.1 is the STIX version, not the CAPEC version.
+      - Preserve individual entry lifecycle metadata, including Draft where applicable.
+  d3fend:
+    repository: https://github.com/d3fend/d3fend
+    commit: 0be84630e7a4130321e195dd1d21a8307cbdc774
+    local_checkout_hint: ../../d3fend
+    ontology_version: "1.6.0"
+    namespace: http://d3fend.mitre.org/ontologies/d3fend.owl#
+    license_path: LICENSE
+    artifacts:
+      - path: ontologies/d3fend.json
+        sha256: e1546d432c6aa64d45b62dd9e9484b0774ae84de7ff3605ff9dd4e20278957bf
+        format: json-ld
+        verification: matches-pinned-git-blob
+    notes:
+      - Ontology and website versions are different.
+      - Review ontology/source-specific terms as well as the repository license.
+handling_profiles:
+  tlp:
+    source: https://www.first.org/tlp/
+    version: "2.0"
+    stix_representation_source: stix-common-objects
+  pap:
+    source: https://github.com/MISP/misp-taxonomies
+    commit: 6980dc6a84d217b885e2ed16f1196793eb41cf6d
+    path: PAP/machinetag.json
+    taxonomy_version: 3
+    verification: retained-from-existing-ardex-profile-not-refetched-in-this-scaffold
+required_before_native_release:
+  - Approved offline STIX core and extension dependency registry and validator.
+  - Integrity checks of every selected common object and transitive schema.
+  - Reviewed native semantic, marking, licensing and recipient-support checks.
+  - Current source and customer permission plus exact release scope.

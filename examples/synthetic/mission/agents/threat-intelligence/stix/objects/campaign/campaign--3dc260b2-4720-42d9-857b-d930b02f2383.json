@@ -1,0 +1,21 @@
+{
+  "type": "bundle",
+  "id": "bundle--086f8384-5de8-4926-873c-cfc968fa995c",
+  "objects": [
+    {
+      "type": "campaign",
+      "spec_version": "2.1",
+      "id": "campaign--3dc260b2-4720-42d9-857b-d930b02f2383",
+      "created_by_ref": "identity--7907f34f-6892-432b-be07-fd5dfc9df3ce",
+      "created": "2025-03-04T09:00:00.000Z",
+      "modified": "2025-03-04T09:00:00.000Z",
+      "name": "TA001 campaign 001",
+      "first_seen": "2025-03-03T07:50:00Z",
+      "last_seen": "2025-03-03T11:10:00Z",
+      "description": "Reported campaign window (aggregate boundary).",
+      "object_marking_refs": [
+        "marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421"
+      ]
+    }
+  ]
+}

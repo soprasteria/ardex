@@ -1,0 +1,19 @@
+# Unbound blueprint for schemas/exchange-response.schema.json. Fails validation by design.
+# Path: agents/<responder-role>/exchange/responses/<request-uuid>/<revision>--<response-uuid>.yaml
+template_only: true
+schema_version: ardex-data.exchange-response/1
+response_id: null
+request_id: null
+request_ref: null            # path of the request in the requester's folder
+responder_role: null
+revision: null               # the highest revision is the current state
+state: null                  # accepted | declined | in-progress | answered | blocked | expired
+reason: null                 # required for declined, blocked, expired and not-applicable
+outcome: null                # answered only: finding | no-hit | partial | not-applicable | refuted
+output_refs: []
+unknowns: []
+visibility_limits: []        # required for no-hit: missing telemetry, retention, uncovered platforms
+next_question: null
+follow_up_request_refs: []
+responded_at: null
+metadata: null

@@ -1,0 +1,28 @@
+{
+  "type": "bundle",
+  "id": "bundle--e151fa0f-5f5b-40d3-9229-9deb933367ea",
+  "objects": [
+    {
+      "type": "note",
+      "spec_version": "2.1",
+      "id": "note--4c32311e-8803-41df-9c08-9ca2e073b6d1",
+      "created_by_ref": "identity--7907f34f-6892-432b-be07-fd5dfc9df3ce",
+      "created": "2025-03-04T09:00:00.000Z",
+      "modified": "2025-03-04T09:00:00.000Z",
+      "abstract": "compromised: attacker used finance-analyst-01",
+      "content": "Logins from 198.51.100.23 outside the legitimate-activity baseline, followed by remote mailbox reads. See analysis.md.",
+      "authors": [
+        "investigation"
+      ],
+      "object_refs": [
+        "user-account--4abb429c-97ae-589e-ad6d-82a1ad45cb81"
+      ],
+      "labels": [
+        "qualification:compromised"
+      ],
+      "object_marking_refs": [
+        "marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421"
+      ]
+    }
+  ]
+}

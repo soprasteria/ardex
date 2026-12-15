@@ -1,0 +1,245 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ardex-data:exchange-response:1",
+  "title": "Return of the addressed role to one exchange request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "response_id",
+    "request_id",
+    "request_ref",
+    "responder_role",
+    "revision",
+    "state",
+    "reason",
+    "outcome",
+    "output_refs",
+    "unknowns",
+    "visibility_limits",
+    "next_question",
+    "follow_up_request_refs",
+    "responded_at",
+    "metadata"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "ardex-data.exchange-response/1"
+    },
+    "response_id": {
+      "$ref": "urn:ardex-data:metadata:1#/$defs/uuid"
+    },
+    "request_id": {
+      "$ref": "urn:ardex-data:metadata:1#/$defs/uuid"
+    },
+    "request_ref": {
+      "$ref": "urn:ardex-data:metadata:1#/$defs/relativePath"
+    },
+    "responder_role": {
+      "enum": [
+        "victim-profiler",
+        "investigation",
+        "detection",
+        "threat-intelligence",
+        "vulnerability-management",
+        "response",
+        "risk-evaluation",
+        "deception",
+        "command-and-control"
+      ]
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "state": {
+      "enum": [
+        "accepted",
+        "declined",
+        "in-progress",
+        "answered",
+        "blocked",
+        "expired"
+      ]
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "outcome": {
+      "anyOf": [
+        {
+          "enum": [
+            "finding",
+            "no-hit",
+            "partial",
+            "not-applicable",
+            "refuted"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "output_refs": {
+      "$ref": "urn:ardex-data:metadata:1#/$defs/refs"
+    },
+    "unknowns": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "visibility_limits": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "next_question": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "follow_up_request_refs": {
+      "$ref": "urn:ardex-data:metadata:1#/$defs/refs"
+    },
+    "responded_at": {
+      "$ref": "urn:ardex-data:metadata:1#/$defs/utcTimestamp"
+    },
+    "metadata": {
+      "$ref": "urn:ardex-data:metadata:1#/$defs/missionMetadata"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "enum": [
+              "declined",
+              "blocked",
+              "expired"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "answered"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "outcome": {
+            "type": "string"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "outcome": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "enum": [
+              "finding",
+              "partial"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "output_refs": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "no-hit"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "visibility_limits": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "partial"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "unknowns": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "not-applicable"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ]
+}

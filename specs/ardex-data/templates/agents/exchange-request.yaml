@@ -1,0 +1,27 @@
+# Unbound blueprint for schemas/exchange-request.schema.json. Fails validation by design.
+# Path: agents/<from-role>/exchange/requests/<YYYYMMDDTHHMMSSfffZ>--<request-uuid>.yaml
+template_only: true
+schema_version: ardex-data.exchange-request/1
+request_id: null
+supersedes: null
+kind: null                   # information-need | context | qualification | hunt | detection | exposure | risk | countermeasure | validation | deception | prioritization | challenge | handover
+from_role: null
+to_role: null
+subject_refs: []             # STIX ids or records the request is about
+question: null               # one answerable question
+decision_consumer: null      # who decides what with the answer
+context_refs: []             # inputs the addressee should read; challenges need contradicting evidence
+scope:
+  infrastructure_keys: []
+  platform_keys: []
+  period: {start: null, end: null}
+  unwatched: []              # what the requester knows is not covered
+priority: null               # urgent only for active compromise, imminent victim impact or loss of containment
+priority_rationale: null
+needed_by: null              # review deadline; past it the request escalates
+acceptance_criteria: []
+expected_products: []
+hunt: null                   # kind hunt: {behavior, telemetry_prerequisites: [], expected_signal, query_refs: []}
+handover: null               # kind handover: {current_lead_role, proposed_lead_role, state_summary, open_items: []}
+created_at: null
+metadata: null

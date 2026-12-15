@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ardex-data:qualification:1",
+  "title": "Element qualification or live-tracking decision revision",
+  "type": "object", "additionalProperties": false,
+  "required": [
+    "schema_version", "qualification_id", "revision", "supersedes", "decision_kind",
+    "subject_refs", "verdict", "summary", "rationale_ref", "evidence_refs",
+    "alternative_explanations", "attacker_element_refs", "legitimate_activity_refs",
+    "correlation_refs", "open_questions", "impact", "confidence", "stix_note_ref",
+    "decided_at", "metadata"
+  ],
+  "properties": {
+    "schema_version": {"const": "ardex-data.qualification/1"},
+    "qualification_id": {"$ref": "urn:ardex-data:metadata:1#/$defs/uuid"},
+    "revision": {"type": "integer", "minimum": 1},
+    "supersedes": {"$ref": "urn:ardex-data:metadata:1#/$defs/optionalRef"},
+    "decision_kind": {"enum": ["element-qualification", "tracking-decision"]},
+    "subject_refs": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/stixId"}},
+    "verdict": {"enum": ["legitimate", "suspicious", "compromised"]},
+    "summary": {"type": "string", "minLength": 1, "maxLength": 500},
+    "rationale_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/relativePath"},
+    "evidence_refs": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"}},
+    "alternative_explanations": {"type": "array", "items": {"type": "string", "minLength": 1}},
+    "attacker_element_refs": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/stixId"}},
+    "legitimate_activity_refs": {"$ref": "urn:ardex-data:metadata:1#/$defs/refs"},
+    "correlation_refs": {"$ref": "urn:ardex-data:metadata:1#/$defs/refs"},
+    "open_questions": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["question", "deciding_observation", "owner_role", "due_at"],
+        "properties": {
+          "question": {"type": "string", "minLength": 1},
+          "deciding_observation": {"type": "string", "minLength": 1},
+          "owner_role": {"type": "string", "minLength": 1},
+          "due_at": {"$ref": "urn:ardex-data:metadata:1#/$defs/utcTimestamp"}
+        }
+      }
+    },
+    "impact": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "local_vector", "scale_ref", "stix_impact_refs", "unknowns", "export_blockers"],
+      "properties": {
+        "status": {"enum": ["assessed", "partially-assessed", "unknown", "not-assessed"]},
+        "local_vector": {"anyOf": [{"type": "string", "minLength": 1}, {"type": "null"}]},
+        "scale_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/optionalRef"},
+        "stix_impact_refs": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^impact--[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"}},
+        "unknowns": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "export_blockers": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "confidence": {"enum": ["high", "medium", "low", "unknown"]},
+    "stix_note_ref": {"anyOf": [{"type": "string", "pattern": "^note--[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"}, {"type": "null"}]},
+    "decided_at": {"$ref": "urn:ardex-data:metadata:1#/$defs/utcTimestamp"},
+    "metadata": {"$ref": "urn:ardex-data:metadata:1#/$defs/missionMetadata"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"verdict": {"const": "compromised"}}},
+      "then": {
+        "properties": {
+          "attacker_element_refs": {"minItems": 1},
+          "impact": {"properties": {"status": {"enum": ["assessed", "partially-assessed", "unknown"]}}}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"verdict": {"const": "suspicious"}}},
+      "then": {"properties": {"open_questions": {"minItems": 1}}}
+    },
+    {
+      "if": {"properties": {"impact": {"properties": {"status": {"enum": ["assessed", "partially-assessed"]}}}}},
+      "then": {
+        "properties": {
+          "impact": {
+            "properties": {
+              "local_vector": {"type": "string"},
+              "scale_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+              "stix_impact_refs": {"minItems": 1}
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {"properties": {"revision": {"minimum": 2}}},
+      "then": {"properties": {"supersedes": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"}}}
+    }
+  ],
+  "$defs": {
+    "stixId": {"type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*--[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"}
+  }
+}

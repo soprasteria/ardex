@@ -1,0 +1,9 @@
+# Unbound blueprint for schemas/exchange-cursor.schema.json. Fails validation by design.
+# Path: agents/<role>/exchange/cursors/<instance-key>.yaml (rewritten only by that instance)
+template_only: true
+schema_version: ardex-data.exchange-cursor/1
+role: null
+instance_key: null
+attack_main_commit: null
+read_at: null
+positions: []                # [{exchange_id, last_processed_ref, processed_at, deferred_refs: []}]

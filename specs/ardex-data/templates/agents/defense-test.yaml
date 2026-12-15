@@ -1,0 +1,18 @@
+template_only: true
+record_type: defense-test
+test_id: null
+item_ref: null
+item_revision_sha256: null
+target_ref: null
+tester_role: null            # independent from the item author
+validation_result_refs: []   # independent validation-result records in actions/validations
+expected_attacker_behavior: null
+method: null                 # emulation, replay, configuration check, hunt; never attacker-private material
+attacker_behavior_countered: null   # yes | no | partial | unknown
+legitimate_activity_preserved: null # yes | no | partial | unknown
+legitimate_activity_refs: []
+outcome: null                # passed-within-scope | failed | inconclusive | blocked
+scope_limits: []
+evidence_refs: []
+tested_at: null
+metadata: null

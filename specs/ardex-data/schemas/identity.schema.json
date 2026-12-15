@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ardex-data:identity:1",
+  "title": "Canonical identity and readable aliases",
+  "type": "object", "additionalProperties": false,
+  "required": [
+    "schema_version", "kind", "canonical_key", "parent_key", "sequence", "object_id",
+    "name_status", "preferred_name", "slug", "aliases", "stix_id", "allocation_ref",
+    "metadata"
+  ],
+  "properties": {
+    "schema_version": {"const": "ardex-data.identity/1"},
+    "kind": {"enum": ["threat-actor", "campaign", "attack"]},
+    "canonical_key": {"type": "string"},
+    "parent_key": {"type": ["string", "null"]},
+    "sequence": {"type": "integer", "minimum": 1},
+    "object_id": {"$ref": "urn:ardex-data:metadata:1#/$defs/uuid"},
+    "name_status": {"enum": ["unassigned", "provisional", "confirmed"]},
+    "preferred_name": {"anyOf": [{"type": "string", "minLength": 1}, {"type": "null"}]},
+    "slug": {
+      "anyOf": [
+        {"type": "string", "maxLength": 48, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"},
+        {"type": "null"}
+      ]
+    },
+    "aliases": {
+      "type": "array", "uniqueItems": true,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["name", "first_revision_ref", "retired_revision_ref"],
+        "properties": {
+          "name": {
+            "type": "string", "maxLength": 160,
+            "pattern": "^[a-z0-9]+(?:[-_][a-z0-9]+)*$"
+          },
+          "first_revision_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+          "retired_revision_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/optionalRef"}
+        }
+      }
+    },
+    "stix_id": {
+      "anyOf": [
+        {
+          "type": "string",
+          "pattern": "^(?:threat-actor|campaign|grouping)--[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        {"type": "null"}
+      ]
+    },
+    "allocation_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+    "metadata": {"$ref": "urn:ardex-data:metadata:1"}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"kind": {"const": "threat-actor"}}},
+      "then": {
+        "properties": {
+          "canonical_key": {"$ref": "urn:ardex-data:metadata:1#/$defs/actorKey"},
+          "parent_key": {"type": "null"},
+          "stix_id": {"anyOf": [{"type": "string", "pattern": "^threat-actor--"}, {"type": "null"}]}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"kind": {"const": "campaign"}}},
+      "then": {
+        "properties": {
+          "canonical_key": {"$ref": "urn:ardex-data:metadata:1#/$defs/campaignKey"},
+          "parent_key": {"$ref": "urn:ardex-data:metadata:1#/$defs/actorKey"},
+          "stix_id": {"anyOf": [{"type": "string", "pattern": "^campaign--"}, {"type": "null"}]}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"kind": {"const": "attack"}}},
+      "then": {
+        "properties": {
+          "canonical_key": {"$ref": "urn:ardex-data:metadata:1#/$defs/attackKey"},
+          "parent_key": {"$ref": "urn:ardex-data:metadata:1#/$defs/campaignKey"},
+          "stix_id": {"anyOf": [{"type": "string", "pattern": "^grouping--"}, {"type": "null"}]}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"name_status": {"const": "unassigned"}}},
+      "then": {"properties": {"preferred_name": {"type": "null"}, "slug": {"type": "null"}}},
+      "else": {"properties": {"preferred_name": {"type": "string"}, "slug": {"type": "string"}}}
+    }
+  ]
+}

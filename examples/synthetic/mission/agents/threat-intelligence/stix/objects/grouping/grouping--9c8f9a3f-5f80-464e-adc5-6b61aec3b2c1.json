@@ -1,0 +1,28 @@
+{
+  "type": "bundle",
+  "id": "bundle--63b19d58-b56b-47cb-b0cc-a6071769a732",
+  "objects": [
+    {
+      "type": "grouping",
+      "spec_version": "2.1",
+      "id": "grouping--9c8f9a3f-5f80-464e-adc5-6b61aec3b2c1",
+      "created_by_ref": "identity--7907f34f-6892-432b-be07-fd5dfc9df3ce",
+      "created": "2025-03-04T09:00:00.000Z",
+      "modified": "2025-03-04T09:00:00.000Z",
+      "name": "Security kit: mail tenant / identity provider",
+      "context": "unspecified",
+      "labels": [
+        "security-kit",
+        "posture-status:developed"
+      ],
+      "object_refs": [
+        "course-of-action--0dbe9e38-8d48-4f07-8cb1-55a4b9a74399",
+        "course-of-action--f79ec224-143b-4215-a7c4-188bec17f028",
+        "infrastructure--9a9337af-d5d4-45e1-a710-0f1e5f5d12e0"
+      ],
+      "object_marking_refs": [
+        "marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421"
+      ]
+    }
+  ]
+}

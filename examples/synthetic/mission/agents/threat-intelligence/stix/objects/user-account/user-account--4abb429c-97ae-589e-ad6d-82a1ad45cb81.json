@@ -1,0 +1,18 @@
+{
+  "type": "bundle",
+  "id": "bundle--2dce03b6-b325-4365-9869-c7efd14f2f63",
+  "objects": [
+    {
+      "type": "user-account",
+      "spec_version": "2.1",
+      "id": "user-account--4abb429c-97ae-589e-ad6d-82a1ad45cb81",
+      "account_login": "finance-analyst-01",
+      "account_type": "ldap",
+      "user_id": "finance-analyst-01",
+      "display_name": "Finance analyst role account",
+      "object_marking_refs": [
+        "marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421"
+      ]
+    }
+  ]
+}

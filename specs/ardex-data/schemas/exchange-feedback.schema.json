@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ardex-data:exchange-feedback:1",
+  "title": "Consumer feedback on another role's product",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "feedback_id",
+    "supersedes",
+    "consumer_role",
+    "product_role",
+    "exchange_id",
+    "product_ref",
+    "usefulness",
+    "issues",
+    "effect_enabled",
+    "effect_refs",
+    "requested_change",
+    "created_at",
+    "metadata"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "ardex-data.exchange-feedback/1"
+    },
+    "feedback_id": {
+      "$ref": "urn:ardex-data:metadata:1#/$defs/uuid"
+    },
+    "supersedes": {
+      "$ref": "urn:ardex-data:metadata:1#/$defs/optionalRef"
+    },
+    "consumer_role": {
+      "enum": [
+        "victim-profiler",
+        "investigation",
+        "detection",
+        "threat-intelligence",
+        "vulnerability-management",
+        "response",
+        "risk-evaluation",
+        "deception",
+        "command-and-control"
+      ]
+    },
+    "product_role": {
+      "enum": [
+        "victim-profiler",
+        "investigation",
+        "detection",
+        "threat-intelligence",
+        "vulnerability-management",
+        "response",
+        "risk-evaluation",
+        "deception",
+        "command-and-control"
+      ]
+    },
+    "exchange_id": {
+      "type": "string",
+      "pattern": "^X-[0-9]{2}$"
+    },
+    "product_ref": {
+      "$ref": "urn:ardex-data:metadata:1#/$defs/ref"
+    },
+    "usefulness": {
+      "enum": [
+        "actionable",
+        "partially-actionable",
+        "not-actionable",
+        "incorrect"
+      ]
+    },
+    "issues": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "stale",
+          "incomplete",
+          "wrong",
+          "unclear",
+          "unusable",
+          "false-positive",
+          "handling"
+        ]
+      }
+    },
+    "effect_enabled": {
+      "anyOf": [
+        {
+          "enum": [
+            "decision",
+            "detection",
+            "hunt",
+            "qualification",
+            "countermeasure",
+            "dna-revision",
+            "profile-update",
+            "none"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "effect_refs": {
+      "$ref": "urn:ardex-data:metadata:1#/$defs/refs"
+    },
+    "requested_change": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "$ref": "urn:ardex-data:metadata:1#/$defs/utcTimestamp"
+    },
+    "metadata": {
+      "$ref": "urn:ardex-data:metadata:1#/$defs/missionMetadata"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "usefulness": {
+            "enum": [
+              "not-actionable",
+              "incorrect"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "issues": {
+            "minItems": 1
+          },
+          "requested_change": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "usefulness": {
+            "enum": [
+              "actionable",
+              "partially-actionable"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "effect_enabled": {
+            "type": "string",
+            "not": {
+              "const": "none"
+            }
+          },
+          "effect_refs": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ]
+}

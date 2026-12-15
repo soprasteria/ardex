@@ -1,0 +1,20 @@
+template_only: true
+record_type: kill-chain-antigen-design
+owner_role: response
+antigen_key: null
+revision_id: null
+supersedes: null
+artifact_manifest_ref: null
+dna_revision_ref: null
+kill_chain_breaks: []
+# break: {dna_node_or_edge_refs[], required_defensive_effect, why_it_breaks_the_path,
+#         d3fend_techniques[{id, label, ontology_pin_ref}], residual_paths[], alternatives[]}
+business_constraints: []
+legitimate_activity_refs: []
+posture_item_refs: []
+security_kit_refs: []
+risk_assessment_ref: null
+confidence_assessment_ref: null
+stix_contribution_ref: null
+known_gaps: []
+metadata: null

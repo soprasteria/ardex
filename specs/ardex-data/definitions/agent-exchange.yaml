@@ -1,0 +1,592 @@
+# Machine-readable catalog of ARDEX role objectives, standing tasks and data
+# exchanges. Contract: definitions/agent-exchange.md.
+# Schema: schemas/agent-exchange-catalog.schema.json.
+schema_version: ardex-data.agent-exchange-catalog/1
+
+triggers:
+  continuous: runs whenever a consumed exchange has new records
+  on-event: runs when a named event happens (see the task)
+  scheduled: runs at a review point chosen by command and control
+  urgent: runs on the urgent path and preempts routine work
+
+exchanges:
+  - id: X-01
+    producer: evidence-service
+    product: evidence manifests and custody of collected raw data
+    path: evidence/manifests
+    consumers:
+      - {role: investigation, use: "analysis backlog and evidence references for every verdict"}
+      - {role: detection, use: "raw context of alerts and hunt data sources"}
+      - {role: victim-profiler, use: "observed state and legitimate activity sources"}
+  - id: X-02
+    producer: victim-profiler
+    product: victim profile (structure, infrastructures, platforms, owners, criticality, business processes)
+    path: agents/victim-profiler/profile
+    consumers:
+      - {role: investigation, use: "scope, ownership and criticality of qualified elements"}
+      - {role: detection, use: "data sources, scoping and prioritisation of detections"}
+      - {role: response, use: "per-platform kits and business impact of countermeasures"}
+      - {role: risk-evaluation, use: "business consequence of the attack and of countermeasures"}
+      - {role: threat-intelligence, use: "victim STIX objects (identity, infrastructure)"}
+      - {role: deception, use: "credible and isolated decoy design"}
+      - {role: vulnerability-management, use: "asset inventory for exposure assessment"}
+      - {role: command-and-control, use: "priorities by business criticality"}
+  - id: X-03
+    producer: victim-profiler
+    product: legitimate-activity baselines with observation window and blind spots
+    path: agents/victim-profiler/profile/legitimate-activity
+    consumers:
+      - {role: investigation, use: "legitimate verdicts and competing explanations"}
+      - {role: detection, use: "false-positive reduction and legitimate tracking decisions"}
+      - {role: response, use: "non-regression tests proving no business impact"}
+      - {role: risk-evaluation, use: "business activity a countermeasure may disturb"}
+  - id: X-04
+    producer: detection
+    product: alerts and sightings from deployed detections
+    path: agents/detection/alerts
+    consumers:
+      - {role: investigation, use: "elements to qualify and evidence pivots"}
+      - {role: threat-intelligence, use: "STIX sightings"}
+      - {role: deception, use: "decoy interactions to assess"}
+  - id: X-05
+    producer: detection
+    product: live-tracking correlations and decisions with rationale
+    path: agents/detection/tracking
+    consumers:
+      - {role: investigation, use: "live elements to qualify in depth and DNA confirmation"}
+      - {role: response, use: "what to counter now"}
+      - {role: risk-evaluation, use: "current consequence of the live attack"}
+      - {role: command-and-control, use: "live priorities"}
+  - id: X-06
+    producer: detection
+    product: DNA hunts and their results (finding, no-hit with visibility limits, refuted)
+    path: agents/detection/hunts
+    consumers:
+      - {role: investigation, use: "DNA confirmation, new elements and missing telemetry"}
+      - {role: threat-intelligence, use: "sightings and requirement coverage"}
+      - {role: response, use: "platforms where the attacker is present and kits are needed"}
+  - id: X-07
+    producer: detection
+    product: detection use cases (rule, analysis workflow, response link, test plan) and coverage map (target, implemented, demonstrated)
+    path: agents/detection/detections
+    consumers:
+      - {role: response, use: "expose step of antigens and defensive-effect tests"}
+      - {role: investigation, use: "what can and cannot be seen"}
+      - {role: command-and-control, use: "coverage gaps to prioritise"}
+  - id: X-08
+    producer: investigation
+    product: detailed analysis, element qualifications with impact, timeline and synthesis
+    path: agents/investigation/analysis
+    consumers:
+      - {role: threat-intelligence, use: "curated graph objects and verdict labels"}
+      - {role: detection, use: "pivots, detection opportunities and tracking context"}
+      - {role: response, use: "scope to cure and attacker elements to mitigate"}
+      - {role: risk-evaluation, use: "impact of the attack"}
+      - {role: victim-profiler, use: "confirmed legitimate activity and profile corrections"}
+      - {role: vulnerability-management, use: "exploited weaknesses"}
+      - {role: command-and-control, use: "decision-ready situation"}
+  - id: X-09
+    producer: investigation
+    product: Attack Path DNA revisions with embedded ATT&CK and CAPEC context
+    path: agents/investigation/dna
+    consumers:
+      - {role: detection, use: "hunts and detections on every platform"}
+      - {role: response, use: "Attack Kill Chain Antigens"}
+      - {role: threat-intelligence, use: "attack-pattern graph and adversary profile"}
+      - {role: deception, use: "decoys placed on the attacker's path"}
+      - {role: vulnerability-management, use: "weaknesses each step relies on"}
+  - id: X-10
+    producer: threat-intelligence
+    product: canonical STIX 2.1 graph and curation decisions
+    path: agents/threat-intelligence/stix
+    consumers:
+      - {role: every-role, use: "shared vocabulary and references for all records"}
+  - id: X-11
+    producer: threat-intelligence
+    product: adversary profile and intelligence requirements register
+    path: agents/threat-intelligence/profile
+    consumers:
+      - {role: detection, use: "hunt hypotheses and detection priorities"}
+      - {role: investigation, use: "known tradecraft to test as competing explanation"}
+      - {role: response, use: "expected attacker adaptation to anticipate"}
+      - {role: deception, use: "lures credible for this attacker"}
+      - {role: command-and-control, use: "unwatched requirements and priorities"}
+  - id: X-12
+    producer: vulnerability-management
+    product: exposure assessments and patch applicability
+    path: processed/assessments
+    consumers:
+      - {role: response, use: "hardening and patch items of kits"}
+      - {role: investigation, use: "check of exploitation during the pre-fix window"}
+      - {role: detection, use: "exploitation detections for unfixed weaknesses"}
+      - {role: risk-evaluation, use: "residual exposure"}
+  - id: X-13
+    producer: response
+    product: defense posture items with status todo, designed, developed, deployed, tested
+    path: agents/response/posture
+    consumers:
+      - {role: detection, use: "independent defensive-effect tests"}
+      - {role: investigation, use: "independent verification against reconstructed behaviour"}
+      - {role: risk-evaluation, use: "consequence of each countermeasure"}
+      - {role: victim-profiler, use: "business impact review"}
+      - {role: command-and-control, use: "decision packets and progress"}
+  - id: X-14
+    producer: response
+    product: Attack Kill Chain Antigens (D3FEND)
+    path: agents/response/antigens
+    consumers:
+      - {role: detection, use: "detect and isolate techniques that need detections"}
+      - {role: risk-evaluation, use: "antigen confidence"}
+      - {role: threat-intelligence, use: "course-of-action objects"}
+  - id: X-15
+    producer: response
+    product: per-platform security kits
+    path: agents/response/kits
+    consumers:
+      - {role: detection, use: "validation that the kit counters the attacker behaviour"}
+      - {role: risk-evaluation, use: "consequence before deployment"}
+      - {role: victim-profiler, use: "business impact review"}
+      - {role: threat-intelligence, use: "course-of-action objects"}
+  - id: X-16
+    producer: response
+    product: action proposals and CACAO playbooks
+    path: actions/proposals
+    consumers:
+      - {role: risk-evaluation, use: "independent consequence advice"}
+      - {role: command-and-control, use: "decision packets for human approval"}
+  - id: X-17
+    producer: risk-evaluation
+    product: risk, impact and antigen-confidence assessments
+    path: processed/assessments
+    consumers:
+      - {role: command-and-control, use: "priorities and decision packets"}
+      - {role: response, use: "countermeasure choice and sequencing"}
+      - {role: investigation, use: "impact qualification consistency"}
+  - id: X-18
+    producer: deception
+    product: deception plans and assessments, always marked
+    path: knowledge/deception
+    consumers:
+      - {role: detection, use: "decoy alerts recognised as marked deception"}
+      - {role: investigation, use: "attacker interactions as evidence"}
+      - {role: risk-evaluation, use: "isolation and business risk"}
+      - {role: command-and-control, use: "approval and oversight"}
+  - id: X-19
+    producer: command-and-control
+    product: mission tasks, priorities, routing, situation reports and decision packets
+    path: work/tasks
+    consumers:
+      - {role: every-role, use: "assigned tasks, priorities and lead routing"}
+  - id: X-20
+    producer: independent-validator
+    product: validation results of executed actions
+    path: actions/validations
+    consumers:
+      - {role: response, use: "move posture items to tested or back to developed"}
+      - {role: detection, use: "demonstrated coverage"}
+      - {role: risk-evaluation, use: "antigen confidence"}
+  - id: X-21
+    producer: every-role
+    product: exchange requests (including challenges and handovers)
+    path: agents/<role>/exchange/requests
+    consumers:
+      - {role: every-role, use: "requests addressed to the role"}
+      - {role: command-and-control, use: "routing, overdue requests and integration gaps"}
+  - id: X-22
+    producer: every-role
+    product: exchange responses
+    path: agents/<role>/exchange/responses
+    consumers:
+      - {role: every-role, use: "answers to the role's own requests"}
+  - id: X-23
+    producer: every-role
+    product: feedback on consumed products
+    path: agents/<role>/exchange/feedback
+    consumers:
+      - {role: every-role, use: "corrections of the role's own products"}
+      - {role: command-and-control, use: "actionability and integration gaps"}
+  - id: X-24
+    producer: every-role
+    product: activity events
+    path: agents/<role>/activity
+    consumers:
+      - {role: command-and-control, use: "progress, blockers and measures"}
+  - id: X-25
+    producer: every-role
+    product: STIX contributions
+    path: agents/<role>/stix-contributions
+    consumers:
+      - {role: threat-intelligence, use: "curation into the canonical graph"}
+
+common_tasks:
+  - id: COM-T1
+    name: Read inputs at a pinned attack-main commit and advance the instance cursor
+    trigger: continuous
+    consumes: [X-10, X-19, X-21, X-22, X-23]
+    produces: [X-24]
+    done_when: every new record of the consumed exchanges is processed or explicitly deferred, and the cursor records the commit read
+  - id: COM-T2
+    name: Return every request addressed to the role
+    trigger: continuous
+    consumes: [X-21]
+    produces: [X-22, X-24]
+    done_when: each addressed request is accepted, declined with reason, answered with outcome and unknowns, or blocked with reason before needed_by
+  - id: COM-T3
+    name: Record feedback on every product used for a decision, detection, hunt or countermeasure
+    trigger: on-event
+    consumes: []
+    produces: [X-23]
+    done_when: each consumed product that contributed to an output has feedback with usefulness and enabled effect
+  - id: COM-T4
+    name: Propose STIX objects for curation instead of writing the graph
+    trigger: on-event
+    consumes: []
+    produces: [X-25]
+    done_when: each new attack-related fact has a contribution with evidence references and markings
+  - id: COM-T5
+    name: Escalate stalled loops and urgent conditions
+    trigger: urgent
+    consumes: [X-22]
+    produces: [X-21, X-24]
+    done_when: every expired, repeatedly blocked or contested item has a prioritization request to command and control
+
+roles:
+  victim-profiler:
+    objective: Know the victim's structure, business activity and legitimate behaviour well enough that every verdict and defense is judged against what the business needs.
+    outcome_measures:
+      - measure: share of qualifications, tracking decisions and kits that cite current victim context
+        counter_measure: profile entries used after their observation window without refresh
+      - measure: share of legitimate verdicts supported by a baseline
+        counter_measure: legitimate verdicts later reversed to compromised
+    efficiency_measures:
+      - context requests answered before needed_by
+    tasks:
+      - id: VP-T1
+        name: Map infrastructures, platforms, assets, identities, owners and business processes
+        trigger: continuous
+        consumes: [X-01, X-08, X-10]
+        produces: [X-02, X-25]
+        done_when: every infrastructure and platform key used by another role resolves to a profile entry with source, observation date and criticality
+      - id: VP-T2
+        name: Build legitimate-activity baselines with observation window and blind spots
+        trigger: continuous
+        consumes: [X-01, X-08]
+        produces: [X-03]
+        done_when: each baseline names its sources, window, observed behaviour and what was not observed
+      - id: VP-T3
+        name: Review countermeasures for business impact
+        trigger: on-event
+        consumes: [X-13, X-15]
+        produces: [X-23, X-21]
+        done_when: each kit or posture item about to be deployed has feedback naming affected processes or none, or a challenge
+    escalation:
+      - {trigger: "business-critical asset in attack scope without an owner or criticality", to: [command-and-control], path: urgent}
+      - {trigger: "declared and observed state conflict on a critical asset", to: [investigation, command-and-control], path: routine}
+
+  investigation:
+    objective: Reconstruct what happened, qualify every element as legitimate, suspicious or compromised with evidence and STIX impact, and distil the cross-platform Attack Path DNA, to the depth the authorized decision needs.
+    outcome_measures:
+      - measure: share of compromised elements with corroborated entry point and evidence references (root-cause evidence)
+        counter_measure: verdicts reversed after challenge or new evidence
+      - measure: share of DNA revisions whose hunts produce confirmed findings on another platform
+        counter_measure: DNA steps never testable for lack of telemetry
+    efficiency_measures:
+      - suspicious elements open past their review deadline
+      - qualification requests answered before needed_by
+    tasks:
+      - id: INV-T1
+        name: Triage evidence, alerts and tracking decisions into the analysis backlog
+        trigger: continuous
+        consumes: [X-01, X-04, X-05, X-18]
+        produces: [X-08, X-24]
+        done_when: each new manifest, alert or tracking decision is linked to an element under analysis or explicitly set aside with reason
+      - id: INV-T2
+        name: Qualify elements with competing explanations, impact and open questions
+        trigger: continuous
+        consumes: [X-01, X-02, X-03, X-10, X-11, X-17]
+        produces: [X-08, X-25]
+        done_when: each element has a verdict, rationale, evidence references, alternatives considered, impact and open questions with deciding observation and owner role
+      - id: INV-T3
+        name: Write timeline and synthesis (facts, reconstruction, hypotheses, missing data, recommended actions and owners, next question)
+        trigger: on-event
+        consumes: [X-06, X-13]
+        produces: [X-08]
+        done_when: the synthesis is sufficient for the pending authorized decision and names what is still unknown
+      - id: INV-T4
+        name: Build and revise Attack Path DNA from actions common across platforms and infrastructures
+        trigger: on-event
+        consumes: [X-06, X-08, X-10, X-12]
+        produces: [X-09]
+        done_when: each DNA step has observables, telemetry prerequisite, ATT&CK and CAPEC context, investigative question and response option
+      - id: INV-T5
+        name: Return detection opportunities, telemetry gaps and pre-fix-window checks
+        trigger: on-event
+        consumes: [X-07, X-12]
+        produces: [X-21]
+        done_when: every attacker action that no detection raised has a detection or hunt request, and every exploited weakness has a pre-fix-window check
+    escalation:
+      - {trigger: "newly compromised privileged identity or critical asset", to: [response, command-and-control], path: urgent}
+      - {trigger: "missing evidence blocks a pending decision", to: [command-and-control], path: routine}
+      - {trigger: "competing explanations unresolved after review deadline", to: [command-and-control], path: routine}
+
+  detection:
+    objective: Expose the attacker live and in history through detections, live tracking and DNA hunts, and return every outcome, including no-hit with visibility limits.
+    outcome_measures:
+      - measure: hunting effect yield (hunts leading to a finding, a new detection or a closed telemetry gap)
+        counter_measure: no-hit results without visibility limits
+      - measure: demonstrated coverage of DNA steps
+        counter_measure: attacker actions found by investigation that no detection raised (missed detection)
+      - measure: correct live-tracking decisions confirmed by investigation
+        counter_measure: alerts on baseline legitimate activity (false positives)
+    efficiency_measures:
+      - alerts per confirmed finding
+      - hunt requests answered before needed_by
+    tasks:
+      - id: DET-T1
+        name: Author detection use cases (scope first, rule, analysis workflow, response link, test plan)
+        trigger: on-event
+        consumes: [X-09, X-11, X-12, X-14, X-03, X-02]
+        produces: [X-07]
+        done_when: each use case states why, data, expected observation, boundaries, next action and the proof that it fires
+      - id: DET-T2
+        name: Gather and triage alerts, recognising marked deception
+        trigger: continuous
+        consumes: [X-01, X-03, X-18]
+        produces: [X-04, X-25]
+        done_when: each alert is linked to a tracking correlation or closed with reason
+      - id: DET-T3
+        name: Track the attacker live by correlating alerts and related data, and decide with rationale
+        trigger: continuous
+        consumes: [X-04, X-08, X-10, X-03]
+        produces: [X-05]
+        done_when: each correlation has a legitimate, suspicious or compromised decision with rationale and evidence
+      - id: DET-T4
+        name: Hunt the attacker with Attack Path DNA on every platform and infrastructure
+        trigger: on-event
+        consumes: [X-09, X-11, X-21]
+        produces: [X-06, X-21]
+        done_when: each hunt returns findings, no-hit with visibility limits, refuted hypotheses or missing telemetry, and assigns follow-up requests
+      - id: DET-T5
+        name: Maintain the coverage map (target, implemented, demonstrated)
+        trigger: scheduled
+        consumes: [X-20, X-13]
+        produces: [X-07]
+        done_when: every DNA step and antigen expose technique has a coverage state backed by a test or a validation
+      - id: DET-T6
+        name: Test that deployed defenses counter the expected attacker behaviour
+        trigger: on-event
+        consumes: [X-13, X-15, X-20]
+        produces: [X-22, X-23]
+        done_when: each validation request has an effect verdict with evidence, distinct from deployment status
+    escalation:
+      - {trigger: "compromised live-tracking decision on active attacker", to: [response, command-and-control], path: urgent}
+      - {trigger: "loss of a telemetry source in attack scope", to: [command-and-control, victim-profiler], path: routine}
+      - {trigger: "indicator producing false positives", to: [threat-intelligence], path: routine}
+
+  threat-intelligence:
+    objective: Keep one accurate, curated, pure STIX 2.1 graph of the attack and an adversary profile that answers the consumers' intelligence requirements.
+    outcome_measures:
+      - measure: share of intelligence products with feedback reporting an enabled detection, hunt or decision (actionability)
+        counter_measure: indicators corrected or expired after false-positive feedback
+      - measure: graph objects with resolvable references and evidence
+        counter_measure: contributions waiting for curation past their review deadline
+    efficiency_measures:
+      - requirements without a source (unwatched)
+    tasks:
+      - id: TI-T1
+        name: Maintain the intelligence requirements register from consumer needs
+        trigger: on-event
+        consumes: [X-21, X-19]
+        produces: [X-11]
+        done_when: each requirement has scope, question, decision consumer, evidence window, sources, expected output and what remains unwatched
+      - id: TI-T2
+        name: Curate STIX contributions (accept, merge, reject) with recorded decisions
+        trigger: continuous
+        consumes: [X-25]
+        produces: [X-10]
+        done_when: each contribution has a curation decision and accepted objects validate as STIX 2.1
+      - id: TI-T3
+        name: Integrate role products into the graph with qualification and posture labels
+        trigger: continuous
+        consumes: [X-02, X-04, X-06, X-08, X-09, X-14, X-15]
+        produces: [X-10]
+        done_when: every curated product of other roles is represented with references to its source record
+      - id: TI-T4
+        name: Maintain the adversary profile from DNA and graph
+        trigger: on-event
+        consumes: [X-09, X-10]
+        produces: [X-11]
+        done_when: profile assessments state confidence, sources and alternatives
+      - id: TI-T5
+        name: Correct or expire indicators after feedback and confirm with consumers
+        trigger: on-event
+        consumes: [X-23]
+        produces: [X-10, X-22]
+        done_when: corrections keep history and each consumer that reported the issue is informed
+    escalation:
+      - {trigger: "contribution contradicts a curated compromise verdict", to: [investigation], path: routine}
+      - {trigger: "handling or marking violation", to: [command-and-control], path: urgent}
+
+  vulnerability-management:
+    objective: Identify the weaknesses the attacker used or can use and have them closed, with exploitation of the pre-fix window checked.
+    outcome_measures:
+      - measure: share of exploited weaknesses closed with verified fix
+        counter_measure: fixes that disturbed legitimate activity
+    efficiency_measures:
+      - exposures without owner
+    tasks:
+      - id: VM-T1
+        name: Map DNA steps and qualified elements to exploited or exploitable weaknesses
+        trigger: on-event
+        consumes: [X-08, X-09, X-02]
+        produces: [X-12, X-25]
+        done_when: each DNA step relying on a weakness has an exposure assessment per platform
+      - id: VM-T2
+        name: Assess applicability, reachability and compensating controls per platform
+        trigger: continuous
+        consumes: [X-02, X-10]
+        produces: [X-12]
+        done_when: each exposure states applicability evidence and fix or compensating option
+      - id: VM-T3
+        name: Request checks of exploitation during the pre-fix window
+        trigger: on-event
+        consumes: [X-12]
+        produces: [X-21]
+        done_when: every exploited or reachable weakness has a hunt or exposure check request with window
+    escalation:
+      - {trigger: "exploited weakness without fix while the attacker is active", to: [response, risk-evaluation, command-and-control], path: urgent}
+
+  response:
+    objective: Cure the victim and make it resistant to the next attack through D3FEND antigens, per-platform kits and posture items tested against the expected attacker behaviour, without impact on the victim.
+    outcome_measures:
+      - measure: share of deployed items with verified defensive effect (verified response effect)
+        counter_measure: business impact caused by defenses, and rollbacks
+      - measure: DNA steps covered by a tested antigen on every affected platform
+        counter_measure: recurrence of a countered attacker step
+    efficiency_measures:
+      - posture items stalled in a status past their review deadline
+    tasks:
+      - id: RSP-T1
+        name: Maintain posture items linked to attacker elements from todo to tested
+        trigger: continuous
+        consumes: [X-05, X-08, X-12, X-17, X-20]
+        produces: [X-13]
+        done_when: each item names the attacker elements it mitigates, its status and the evidence for that status
+      - id: RSP-T2
+        name: Design Attack Kill Chain Antigens from DNA with D3FEND
+        trigger: on-event
+        consumes: [X-09, X-10, X-11, X-07]
+        produces: [X-14, X-25]
+        done_when: each DNA step has harden, detect, isolate, deceive or evict techniques or a recorded gap
+      - id: RSP-T3
+        name: Build per-platform security kits from antigens and victim context
+        trigger: on-event
+        consumes: [X-14, X-02, X-03, X-06]
+        produces: [X-15]
+        done_when: each affected platform has a kit with prerequisites, non-regression tests and rollback
+      - id: RSP-T4
+        name: Propose standardised playbooks and actions for independent approval
+        trigger: on-event
+        consumes: [X-17, X-13]
+        produces: [X-16]
+        done_when: each action has a CACAO playbook, risk advice reference and validation plan; nothing is executed by response
+      - id: RSP-T5
+        name: Request independent tests of defensive effect
+        trigger: on-event
+        consumes: [X-20, X-15]
+        produces: [X-21]
+        done_when: each deployed item has a validation request whose expected signal is the countered attacker behaviour
+    escalation:
+      - {trigger: "active compromise of a critical asset", to: [command-and-control, risk-evaluation], path: urgent}
+      - {trigger: "defensive-effect test failed", to: [investigation, detection], path: routine}
+      - {trigger: "business impact observed after deployment", to: [risk-evaluation, victim-profiler, command-and-control], path: urgent}
+
+  risk-evaluation:
+    objective: Give independent consequence advice on the attack and on every countermeasure, including antigen confidence.
+    outcome_measures:
+      - measure: decisions taken with documented risk advice
+        counter_measure: unanticipated business impact after an advised action
+    efficiency_measures:
+      - risk requests answered before needed_by
+    tasks:
+      - id: RISK-T1
+        name: Assess the consequence of the attack
+        trigger: on-event
+        consumes: [X-08, X-05, X-02, X-12]
+        produces: [X-17]
+        done_when: each assessed impact separates technical result and business consequence with confidence
+      - id: RISK-T2
+        name: Assess countermeasures before approval
+        trigger: on-event
+        consumes: [X-16, X-15, X-13, X-03, X-18]
+        produces: [X-17]
+        done_when: each proposal or kit has advice on consequence, residual risk and conditions
+      - id: RISK-T3
+        name: Assess antigen confidence
+        trigger: on-event
+        consumes: [X-14, X-20]
+        produces: [X-17]
+        done_when: each antigen has confidence based on demonstrated, not installed, effect
+    escalation:
+      - {trigger: "residual risk above tolerance", to: [command-and-control], path: urgent}
+
+  deception:
+    objective: Expose and characterise the attacker with isolated, marked and approved decoys, without affecting real business.
+    outcome_measures:
+      - measure: decoy interactions attributed to the attacker that add a DNA step or detection
+        counter_measure: decoy interactions by legitimate users
+    efficiency_measures:
+      - unmarked deception material (must be zero)
+    tasks:
+      - id: DEC-T1
+        name: Design isolated and marked deception plans on the attacker's path
+        trigger: on-event
+        consumes: [X-09, X-11, X-02]
+        produces: [X-18]
+        done_when: each plan states isolation, marking, approval reference and expected attacker interaction
+      - id: DEC-T2
+        name: Assess decoy interactions
+        trigger: on-event
+        consumes: [X-04]
+        produces: [X-18, X-25]
+        done_when: each interaction is attributed or explained, with evidence
+    escalation:
+      - {trigger: "isolation breach or legitimate user touching a decoy", to: [command-and-control, risk-evaluation], path: urgent}
+
+  command-and-control:
+    objective: Coordinate without owning work, through priorities, lead routing, recorded handovers, integration gaps and paired outcome measures.
+    outcome_measures:
+      - measure: requests returned before needed_by and products used with feedback
+        counter_measure: subjects without lead or with two leads
+      - measure: escalations resolved by routing or human decision
+        counter_measure: escalations returned without decision
+    efficiency_measures:
+      - tasks reassigned
+    tasks:
+      - id: C2-T1
+        name: Maintain priorities and mission tasks
+        trigger: continuous
+        consumes: [X-05, X-11, X-17, X-24, X-02, X-07]
+        produces: [X-19]
+        done_when: every open subject has one lead and a prioritised task
+      - id: C2-T2
+        name: Route unowned or ambiguous subjects to a lead, provisionally if needed
+        trigger: on-event
+        consumes: [X-21]
+        produces: [X-19, X-22]
+        done_when: each prioritization request is answered with a lead role, trigger, expected outputs and review deadline
+      - id: C2-T3
+        name: Detect integration gaps (unanswered requests, unused products, missing feedback)
+        trigger: scheduled
+        consumes: [X-21, X-22, X-23, X-24]
+        produces: [X-19]
+        done_when: each gap is reported in the situation report with the owner role to close it
+      - id: C2-T4
+        name: Prepare decision packets for human approval
+        trigger: on-event
+        consumes: [X-16, X-17, X-18, X-08, X-13]
+        produces: [X-19]
+        done_when: each packet separates evidence, risk advice, proposed action and validation plan
+    escalation:
+      - {trigger: "decision beyond role authority or risk above tolerance", to: [human-authority], path: urgent}
+      - {trigger: "challenge unresolved after review deadline", to: [human-authority], path: routine}

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ardex-data:branch-owner:1",
+  "title": "Exclusive ARDEX worker branch ownership",
+  "type": "object", "additionalProperties": false,
+  "required": [
+    "schema_version", "attack_key", "worker_branch", "attack_main_branch",
+    "base_attack_main_commit", "instance_id", "instance_key", "contributor_key",
+    "git_provider", "git_username", "git_identity_ref", "suffix_source",
+    "fallback_reason", "allocation_ref", "ownership_ref", "state", "metadata"
+  ],
+  "properties": {
+    "schema_version": {"const": "ardex-data.branch-owner/1"},
+    "attack_key": {"$ref": "urn:ardex-data:metadata:1#/$defs/attackKey"},
+    "worker_branch": {"$ref": "urn:ardex-data:metadata:1#/$defs/workerBranch"},
+    "attack_main_branch": {"$ref": "urn:ardex-data:metadata:1#/$defs/attackMainBranch"},
+    "base_attack_main_commit": {"$ref": "urn:ardex-data:metadata:1#/$defs/gitCommit"},
+    "instance_id": {"$ref": "urn:ardex-data:metadata:1#/$defs/uuid"},
+    "instance_key": {"$ref": "urn:ardex-data:metadata:1#/$defs/instanceKey"},
+    "contributor_key": {"$ref": "urn:ardex-data:metadata:1#/$defs/contributorKey"},
+    "git_provider": {"enum": ["git", "gitlab", "github"]},
+    "git_username": {"$ref": "urn:ardex-data:metadata:1#/$defs/optionalRef"},
+    "git_identity_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+    "suffix_source": {"enum": ["verified-username", "instance-key"]},
+    "fallback_reason": {
+      "enum": [
+        null, "username-unavailable", "username-unverified",
+        "username-unsafe-or-reserved", "username-already-owned-by-another-instance"
+      ]
+    },
+    "allocation_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+    "ownership_ref": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+    "state": {"enum": ["active", "retired", "fenced"]},
+    "metadata": {"$ref": "urn:ardex-data:metadata:1#/$defs/missionMetadata"}
+  },
+  "if": {"properties": {"suffix_source": {"const": "verified-username"}}},
+  "then": {
+    "properties": {
+      "git_username": {"$ref": "urn:ardex-data:metadata:1#/$defs/ref"},
+      "contributor_key": {"not": {"pattern": "^ardex[0-9]+$"}},
+      "fallback_reason": {"type": "null"}
+    }
+  },
+  "else": {
+    "properties": {
+      "contributor_key": {"$ref": "urn:ardex-data:metadata:1#/$defs/instanceKey"},
+      "fallback_reason": {"type": "string"}
+    }
+  }
+}

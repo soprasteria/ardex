@@ -1,0 +1,13 @@
+template_only: true
+request_id: null
+namespace_id: null
+requested_kind: null
+parent_key: null
+requester_instance_id: null
+requester_identity_ref: null
+scope_ref: null
+expected_registry_commit: null
+existing_identity_check_ref: null
+requested_display_name: null
+allocation_receipt_ref: null
+metadata: null

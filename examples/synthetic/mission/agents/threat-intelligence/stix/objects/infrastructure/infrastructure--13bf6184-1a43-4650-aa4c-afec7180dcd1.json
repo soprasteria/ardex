@@ -1,0 +1,21 @@
+{
+  "type": "bundle",
+  "id": "bundle--884557d5-d35d-43bd-841b-6a451ec73c4a",
+  "objects": [
+    {
+      "type": "infrastructure",
+      "spec_version": "2.1",
+      "id": "infrastructure--13bf6184-1a43-4650-aa4c-afec7180dcd1",
+      "created_by_ref": "identity--7907f34f-6892-432b-be07-fd5dfc9df3ce",
+      "created": "2025-03-04T09:00:00.000Z",
+      "modified": "2025-03-04T09:00:00.000Z",
+      "name": "Head-office network (victim)",
+      "infrastructure_types": [
+        "workstation"
+      ],
+      "object_marking_refs": [
+        "marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421"
+      ]
+    }
+  ]
+}

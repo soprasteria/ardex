@@ -1,0 +1,29 @@
+template_only: true
+record_type: attack-path-dna
+owner_role: investigation
+dna_key: null
+revision_id: null
+supersedes: null
+artifact_manifest_ref: null
+behavioral_objective: null
+nodes: []
+# node: {node_id, semantic_action, actor_role, resource_role, prerequisites[],
+#        outcomes[attempted|denied|successful|unknown], attack_refs[], capec_refs[],
+#        observed_instances[{infra_key, platform_key, element_refs[], evidence_refs[]}]}
+typed_edges: []
+# edge: {from, to, type: precedes|enables|alternative-to|repeats, required: bool,
+#        status: observed|inferred, evidence_refs[]}
+invariants: []
+variants: []
+cross_platform_coverage: []
+# coverage: {infra_key, platform_key, node_refs_observed[], node_refs_unobserved[], reason}
+supporting_evidence_refs: []
+contradicting_evidence_refs: []
+alternative_explanations: []
+refutation_conditions: []
+variable_infrastructure_refs: []
+context_lock_ref: null
+stix_contribution_ref: null
+unknowns: []
+coverage_limits: []
+metadata: null

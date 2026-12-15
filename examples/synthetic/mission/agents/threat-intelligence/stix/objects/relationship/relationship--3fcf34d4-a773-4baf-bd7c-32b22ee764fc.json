@@ -1,0 +1,20 @@
+{
+  "type": "bundle",
+  "id": "bundle--b964f250-235d-423b-b8d8-38fc0458c4dc",
+  "objects": [
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--3fcf34d4-a773-4baf-bd7c-32b22ee764fc",
+      "created_by_ref": "identity--7907f34f-6892-432b-be07-fd5dfc9df3ce",
+      "created": "2025-03-04T09:00:00.000Z",
+      "modified": "2025-03-04T09:00:00.000Z",
+      "relationship_type": "causes",
+      "source_ref": "event--b61e3cf5-cd9c-4c2e-8624-bd985d393f5d",
+      "target_ref": "impact--0b535023-09f0-4d66-b6c9-e2e4c06324be",
+      "object_marking_refs": [
+        "marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421"
+      ]
+    }
+  ]
+}

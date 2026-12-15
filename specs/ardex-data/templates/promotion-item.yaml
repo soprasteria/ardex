@@ -1,0 +1,10 @@
+template_only: true
+artifact_id: null
+manifest_path: null
+manifest_sha256: null
+payload_sha256: null
+metadata_id: null
+confirmation_ref: null
+temporary: null
+confirmation: null
+change: null
