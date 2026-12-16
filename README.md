@@ -290,7 +290,7 @@ See **[`DISCLAIMER.md`](DISCLAIMER.md)** for full terms and limitations.
 - **Software license:** Licensed under **[GNU Affero General Public License v3.0 only (`AGPL-3.0-only`)](LICENSE)**.
 - **Generated outputs are not under the ARDEX license:** investigations, Attack Path DNA, reports, IOCs, Defensive Antigen proposals, IaC and any other output you produce with ARDEX are **not** released, licensed or submitted under AGPL-3.0-only by ARDEX. See **[`DISCLAIMER.md`](DISCLAIMER.md#7-generated-outputs-are-not-covered-by-the-ardex-license)**.
 - **Logo notice:** ARDEX has no logo of its own. The only logo displayed is the official Sopra Steria logo; the Sopra Steria name and logo are trademarks and are **not** licensed under AGPL-3.0-only; see **[`src/ardex/web/assets/NOTICE.md`](src/ardex/web/assets/NOTICE.md)**.
-- **Author & maintainers:** Alexandre Cabrol Perales ([alexandre.cabrol@soprasteria.com](mailto:alexandre.cabrol@soprasteria.com)), Sopra Steria Cybersecurity — credited as author; Sopra Steria is the copyright holder. See **[`MAINTAINERS.md`](MAINTAINERS.md)** and **[`GOVERNANCE.md`](GOVERNANCE.md)**.
+- **Author & maintainers:** Alexandre Cabrol Perales ([alexandre.cabrol@soprasteria.com](mailto:alexandre.cabrol@soprasteria.com)), Sopra Steria Cybersecurity, GitHub [@acabrol](https://github.com/acabrol) and [@acpssg](https://github.com/acpssg) — credited as author and lead maintainer; Sopra Steria owns the project and is the copyright holder. See **[`MAINTAINERS.md`](MAINTAINERS.md)** and **[`GOVERNANCE.md`](GOVERNANCE.md)**.
 
 <div align="center">
 

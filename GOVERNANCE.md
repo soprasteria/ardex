@@ -4,13 +4,23 @@ This document describes how the ARDEX project is run and how decisions are
 made. ARDEX is made by Sopra Steria Cybersecurity and published under the
 [`soprasteria`](https://github.com/soprasteria) GitHub organization.
 
+## Ownership
+
+**Sopra Steria owns ARDEX**: it owns the
+[`soprasteria/ardex`](https://github.com/soprasteria/ardex) repository and
+holds the copyright on the work of its employees. Maintainers, including the
+lead maintainer, act on Sopra Steria's behalf and do not own the project, its
+repository or its copyright. Repository ownership and organization
+administration stay with Sopra Steria.
+
 ## Model
 
 ARDEX is a **maintainer-led** project. The maintainers listed in
 [`MAINTAINERS.md`](MAINTAINERS.md) are responsible for its direction, quality
 and safety boundaries. While the project has a single maintainer, that
 maintainer makes the final decision; once there are several, decisions follow
-the process below.
+the process below. A maintainer who uses several GitHub accounts counts as one
+maintainer.
 
 ## Roles
 

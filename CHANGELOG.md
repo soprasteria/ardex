@@ -11,7 +11,9 @@ All notable changes to ARDEX are documented in this file.
   `CONTRIBUTING.md` and `GOVERNANCE.md`; employees are credited as authors and
   commit with their `@soprasteria.com` address. Every source file now carries
   the copyright line and `SPDX-License-Identifier: AGPL-3.0-only`.
-- Added [`GOVERNANCE.md`](GOVERNANCE.md) and [`MAINTAINERS.md`](MAINTAINERS.md).
+- Added [`GOVERNANCE.md`](GOVERNANCE.md) and [`MAINTAINERS.md`](MAINTAINERS.md):
+  Sopra Steria owns the project; the lead maintainer is listed with both
+  GitHub accounts (`@acabrol`, `@acpssg`) of the same person.
 - Author and maintainer contact (Alexandre Cabrol Perales,
   alexandre.cabrol@soprasteria.com) in `CITATION.cff`, `pyproject.toml` and the
   README citation; "Made by Sopra Steria Cybersecurity" under the README logo.
