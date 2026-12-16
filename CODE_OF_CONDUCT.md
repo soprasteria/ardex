@@ -55,8 +55,8 @@ officially representing the community in public spaces.
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported privately to the repository maintainers via GitHub's repository contact
-or Sopra Steria's designated maintainer channel. All complaints will be reviewed
-and investigated promptly and fairly.
+or by email to the maintainers listed in [`MAINTAINERS.md`](MAINTAINERS.md). All
+complaints will be reviewed and investigated promptly and fairly.
 
 ## Attribution
 

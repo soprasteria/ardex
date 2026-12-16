@@ -63,9 +63,11 @@ This is the default for ARDEX application interfaces and presentations.
   treatment, not a decorative title underline for ordinary content pages.
 
 The current situation and paperwork pages share this mode. They retain ARDEX's
-product name and a small gradient-outline hexagon. The README and both page
+product name and a small gradient-outline hexagon, which is a decorative accent
+of this standard and not a logo: ARDEX has no logo of its own. The only logo is
+the official Sopra Steria logo. The README and both page
 footers reuse the [official, locally stored logo artwork](../src/ardex/web/assets/sopra-steria-logo.svg)
-retrieved from Sopra Steria's own site at the user's request. Preserve its
+retrieved from Sopra Steria's own site. Preserve its
 original colours and aspect ratio; authentic logo colours are an exception to
 the UI palette, not permission to add unrelated UI colours. Read its
 [source and rights notice](../src/ardex/web/assets/NOTICE.md). Do not trace,

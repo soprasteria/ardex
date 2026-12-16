@@ -14,6 +14,8 @@ Complete navigation map for ARDEX Version 0.1.
 | Campaign operational runbook | [`docs/improvement-runbook.md`](improvement-runbook.md) |
 | Disclaimer (experimental / test-only notice) | [`DISCLAIMER.md`](../DISCLAIMER.md) |
 | Contributing guidelines | [`CONTRIBUTING.md`](../CONTRIBUTING.md) |
+| Project governance | [`GOVERNANCE.md`](../GOVERNANCE.md) |
+| Maintainers & contacts | [`MAINTAINERS.md`](../MAINTAINERS.md) |
 | Security & vulnerability reporting | [`SECURITY.md`](../SECURITY.md) |
 
 ## Specialist agents & defensive methodology

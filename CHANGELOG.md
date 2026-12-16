@@ -2,6 +2,19 @@
 
 All notable changes to ARDEX are documented in this file.
 
+## Unreleased
+
+### Documentation
+
+- Added [`GOVERNANCE.md`](GOVERNANCE.md) and [`MAINTAINERS.md`](MAINTAINERS.md).
+- Author and maintainer contact (Alexandre Cabrol Perales,
+  alexandre.cabrol@soprasteria.com) in `CITATION.cff`, `pyproject.toml` and the
+  README citation; "Made by Sopra Steria Cybersecurity" under the README logo.
+- Stated that outputs generated with ARDEX are not covered by the ARDEX license
+  ([`DISCLAIMER.md`](DISCLAIMER.md#7-generated-outputs-are-not-covered-by-the-ardex-license)).
+- Clarified that ARDEX has no logo of its own: the only logo is the official
+  Sopra Steria logo ([`NOTICE.md`](src/ardex/web/assets/NOTICE.md)).
+
 ## [0.1] (`0.1.0`) — First Developed Version
 
 First public release of **ARDEX (Artificial intelligence Response and Defense

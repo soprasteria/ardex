@@ -83,5 +83,29 @@ consequential damages — including service disruption, data loss, security
 breaches, or legal consequences — arising out of or in connection with the use
 or misuse of this software, documentation, or IaC templates.
 
+## 7. Generated outputs are not covered by the ARDEX license
+
+Outputs that you generate by using ARDEX — with an LLM CLI or with the local
+utilities — are **not** released, licensed or submitted under ARDEX's
+[`AGPL-3.0-only`](LICENSE) license. This includes investigations, entity
+qualifications, Attack Path DNA, STIX bundles, IOCs and TTPs, detections,
+Defensive Antigen proposals and IaC, risk analyses, decisions, reports and any
+campaign data written to an `ardex-data` store.
+
+- ARDEX and its maintainers claim no rights over these outputs. Their use is
+  governed by whoever produced them, by the data owner's authorization and
+  markings (TLP/PAP), by the terms of any source they cite (for example the
+  MITRE notices in [`docs/reference/`](docs/reference/)), and by the terms of
+  the LLM provider used.
+- ARDEX files copied into an output keep their own terms: the HTML, CSS and
+  JavaScript embedded in a standalone report from `ardex report`, or a template
+  or kit copied from this repository, remain under `AGPL-3.0-only`, and the
+  Sopra Steria logo remains under its
+  [notice](src/ardex/web/assets/NOTICE.md).
+- Submitting an output to this repository (for example in a pull request) is a
+  separate contribution and follows [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+---
+
 By accessing, cloning, or using this repository, you acknowledge that you have
 read, understood, and accepted these terms and limitations.

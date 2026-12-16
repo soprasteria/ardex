@@ -80,7 +80,16 @@ brokers, or execution capabilities.
 ## Licensing
 
 ARDEX contributions are provided under [GNU AGPL version 3 only](LICENSE)
-(`AGPL-3.0-only`). Contribute only material you have the right to license under
-those terms. Third-party artwork and brand assets remain under their separate
-notices (see [`src/ardex/web/assets/NOTICE.md`](src/ardex/web/assets/NOTICE.md)).
+(`AGPL-3.0-only`), the same license as the project (inbound = outbound; no
+copyright assignment or CLA is required). Contribute only material you have the
+right to license under those terms. The Sopra Steria logo remains under its
+separate notice (see [`src/ardex/web/assets/NOTICE.md`](src/ardex/web/assets/NOTICE.md)).
+Outputs generated with ARDEX are not covered by the ARDEX license (see
+[`DISCLAIMER.md`](DISCLAIMER.md#7-generated-outputs-are-not-covered-by-the-ardex-license));
+submitting one here makes it a contribution under these terms.
 Report security concerns privately via [`SECURITY.md`](SECURITY.md).
+
+## Governance
+
+Pull requests are reviewed and merged by the maintainers listed in
+[`MAINTAINERS.md`](MAINTAINERS.md), following [`GOVERNANCE.md`](GOVERNANCE.md).

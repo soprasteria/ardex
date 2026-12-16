@@ -2,6 +2,8 @@
 
 <img src="src/ardex/web/assets/sopra-steria-logo-on-white.png" alt="Sopra Steria" width="244">
 
+*Made by Sopra Steria Cybersecurity*
+
 # ARDEX
 
 **Artificial intelligence Response and Defense Execution**
@@ -231,7 +233,7 @@ tests/                      Local Python & Node synthetic verification suites
 
 ## Contributing
 
-Contributions from blue teams, incident responders, security engineers, and AI-security researchers are welcome! See **[`CONTRIBUTING.md`](CONTRIBUTING.md)** for full details.
+Contributions from blue teams, incident responders, security engineers, and AI-security researchers are welcome! See **[`CONTRIBUTING.md`](CONTRIBUTING.md)** for full details, and **[`GOVERNANCE.md`](GOVERNANCE.md)** / **[`MAINTAINERS.md`](MAINTAINERS.md)** for how decisions are made and who reviews them.
 
 ### Priority areas for Pull Requests
 
@@ -257,8 +259,8 @@ node --test tests/*.test.cjs
 If you reference ARDEX in research, benchmarks, or defensive architecture work, use GitHub's **"Cite this repository"** button ([`CITATION.cff`](CITATION.cff)) or:
 
 ```bibtex
-@software{soprasteria_ardex_2026,
-  author  = {{Sopra Steria}},
+@software{cabrol_ardex_2026,
+  author  = {Cabrol Perales, Alexandre},
   title   = {{ARDEX}: Artificial intelligence Response and Defense Execution},
   version = {0.1.0},
   year    = {2026},
@@ -284,7 +286,9 @@ See **[`DISCLAIMER.md`](DISCLAIMER.md)** for full terms and limitations.
 
 - **Security reporting:** Never post vulnerabilities, customer identities, credentials, or raw incident evidence in public issues or PRs. Follow **[`SECURITY.md`](SECURITY.md)**.
 - **Software license:** Licensed under **[GNU Affero General Public License v3.0 only (`AGPL-3.0-only`)](LICENSE)**.
-- **Brand artwork notice:** The Sopra Steria name and logo remain third-party trademark artwork and are **not** relicensed under AGPL-3.0-only; see **[`src/ardex/web/assets/NOTICE.md`](src/ardex/web/assets/NOTICE.md)**.
+- **Generated outputs are not under the ARDEX license:** investigations, Attack Path DNA, reports, IOCs, Defensive Antigen proposals, IaC and any other output you produce with ARDEX are **not** released, licensed or submitted under AGPL-3.0-only by ARDEX. See **[`DISCLAIMER.md`](DISCLAIMER.md#7-generated-outputs-are-not-covered-by-the-ardex-license)**.
+- **Logo notice:** ARDEX has no logo of its own. The only logo displayed is the official Sopra Steria logo; the Sopra Steria name and logo are trademarks and are **not** licensed under AGPL-3.0-only; see **[`src/ardex/web/assets/NOTICE.md`](src/ardex/web/assets/NOTICE.md)**.
+- **Author & maintainers:** Alexandre Cabrol Perales ([alexandre.cabrol@soprasteria.com](mailto:alexandre.cabrol@soprasteria.com)), Sopra Steria Cybersecurity. See **[`MAINTAINERS.md`](MAINTAINERS.md)** and **[`GOVERNANCE.md`](GOVERNANCE.md)**.
 
 <div align="center">
 
