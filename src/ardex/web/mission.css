@@ -1,3 +1,5 @@
+/* Copyright © 2026, Sopra Steria, https://www.soprasteria.com
+   SPDX-License-Identifier: AGPL-3.0-only */
 /* Mission data viewer. Builds on brand.css tokens and dashboard.css base components. */
 .mission-page main { margin-left: 0; max-width: none; padding: .75rem 1rem 1.5rem; }
 .workspace-brand { display: flex; align-items: center; gap: .75rem; }

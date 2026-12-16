@@ -1,3 +1,5 @@
+# Copyright © 2026, Sopra Steria, https://www.soprasteria.com
+# SPDX-License-Identifier: AGPL-3.0-only
 from collections.abc import Iterator
 from typing import Annotated, Literal, Self
 

@@ -1,3 +1,5 @@
+# Copyright © 2026, Sopra Steria, https://www.soprasteria.com
+# SPDX-License-Identifier: AGPL-3.0-only
 """Read-only projection of ardex-data campaign branches for the ARDEX campaign console.
 
 The exporter reads one pinned commit per campaign branch through Git objects

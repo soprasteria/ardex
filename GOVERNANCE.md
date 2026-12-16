@@ -41,6 +41,11 @@ Everyone follows the [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).
 
 ## Contributions and licensing
 
+- ARDEX is Copyright © 2026, Sopra Steria, https://www.soprasteria.com.
+  Sopra Steria holds the copyright on the work of its employees, who are
+  credited as authors and commit with their `@soprasteria.com` address.
+  External contributors keep the copyright on their contributions
+  ([`CONTRIBUTING.md`](CONTRIBUTING.md#copyright-authorship-and-commit-identity)).
 - Contributions are accepted under the project license,
   [`AGPL-3.0-only`](LICENSE) (inbound = outbound). No copyright assignment or
   contributor license agreement is required.

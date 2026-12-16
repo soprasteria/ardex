@@ -1,3 +1,5 @@
+# Copyright © 2026, Sopra Steria, https://www.soprasteria.com
+# SPDX-License-Identifier: AGPL-3.0-only
 """Read-only projection of an ardex-data attack tree for the ARDEX web interface.
 
 The exporter reads the mission data model of ``ardex-data`` (STIX graph,

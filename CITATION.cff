@@ -1,3 +1,5 @@
+# Copyright © 2026, Sopra Steria, https://www.soprasteria.com
+# The author below is credited as author; Sopra Steria is the copyright holder.
 cff-version: 1.2.0
 title: "ARDEX: Artificial intelligence Response and Defense Execution"
 message: "If you use ARDEX in your defensive research, benchmarks, or blue-team workflows, please cite it using the metadata below."

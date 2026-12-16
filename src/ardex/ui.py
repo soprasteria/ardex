@@ -1,3 +1,5 @@
+# Copyright © 2026, Sopra Steria, https://www.soprasteria.com
+# SPDX-License-Identifier: AGPL-3.0-only
 """Local read-only ARDEX web interface: loopback HTTP server and live campaign feed.
 
 `ardex ui` serves the packaged browser pages plus a small JSON API from the

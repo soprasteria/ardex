@@ -1,3 +1,5 @@
+# Copyright © 2026, Sopra Steria, https://www.soprasteria.com
+# SPDX-License-Identifier: AGPL-3.0-only
 """Bounded operator-fed paperwork journal and actor-owned display publisher."""
 
 import json

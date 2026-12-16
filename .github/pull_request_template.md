@@ -25,3 +25,5 @@
 - [ ] Contains **public, synthetic material only** (no customer names, private discussions, real cloud IDs, credentials, or raw evidence)
 - [ ] Strictly defensive scope — preserves human approval gates and [strict adversary separation](https://github.com/soprasteria/ardex/blob/main/docs/adversarial-separation.md)
 - [ ] Contributed under the repository's license ([`LICENSE`](https://github.com/soprasteria/ardex/blob/main/LICENSE)) without infringing third-party or brand notices
+- [ ] New source files start with the copyright and `SPDX-License-Identifier: AGPL-3.0-only` header ([`CONTRIBUTING.md`](https://github.com/soprasteria/ardex/blob/main/CONTRIBUTING.md#copyright-authorship-and-commit-identity))
+- [ ] Sopra Steria employees: commits use the professional `@soprasteria.com` address

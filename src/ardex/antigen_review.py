@@ -1,3 +1,5 @@
+# Copyright © 2026, Sopra Steria, https://www.soprasteria.com
+# SPDX-License-Identifier: AGPL-3.0-only
 """Offline review of one synthetic count/block rule in one observation window."""
 
 from typing import Annotated, Literal, Self

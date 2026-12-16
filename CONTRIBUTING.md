@@ -77,6 +77,30 @@ context, options, data flow, trust boundaries, risks, rollback, and acceptance
 criteria before introducing new runtime dependencies, connectors, credential
 brokers, or execution capabilities.
 
+## Copyright, authorship and commit identity
+
+- ARDEX is Copyright © 2026, Sopra Steria, https://www.soprasteria.com. Sopra
+  Steria is the copyright holder of the work of its employees on ARDEX; those
+  employees are credited as authors (for example in
+  [`MAINTAINERS.md`](MAINTAINERS.md) and [`CITATION.cff`](CITATION.cff)), not
+  as copyright holders.
+- **Sopra Steria employees** commit with their professional
+  `@soprasteria.com` address and contribute under the Sopra Steria name.
+- **External contributors** keep the copyright on their own contributions and
+  license them under the project license (see Licensing below). They may add
+  their own `Copyright` line below the existing one in a file they change
+  substantially.
+- Every new source file (`.py`, `.js`, `.cjs`, `.css`, `.html`, `.tf`) starts
+  with the copyright and licence header, in the file's comment syntax:
+
+  ```text
+  Copyright © 2026, Sopra Steria, https://www.soprasteria.com
+  SPDX-License-Identifier: AGPL-3.0-only
+  ```
+
+  Do not add it to data, schema or template files that users copy into their
+  own records.
+
 ## Licensing
 
 ARDEX contributions are provided under [GNU AGPL version 3 only](LICENSE)

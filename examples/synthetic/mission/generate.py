@@ -1,3 +1,5 @@
+# Copyright © 2026, Sopra Steria, https://www.soprasteria.com
+# SPDX-License-Identifier: AGPL-3.0-only
 """Regenerate the synthetic ardex-data attack tree used by the mission dashboard.
 
 Run from the ``ardex`` repository root: ``python examples/synthetic/mission/generate.py``.

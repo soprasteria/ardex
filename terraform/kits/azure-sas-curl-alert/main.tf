@@ -1,3 +1,5 @@
+# Copyright © 2026, Sopra Steria, https://www.soprasteria.com
+# SPDX-License-Identifier: AGPL-3.0-only
 # Kit: Azure SAS-and-curl scheduled query alert
 # Post-apply self-readback by resource ID is mandatory because scheduled-query
 # rules are not returned by every CLI listing surface.

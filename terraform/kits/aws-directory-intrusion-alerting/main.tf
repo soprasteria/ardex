@@ -1,3 +1,5 @@
+# Copyright © 2026, Sopra Steria, https://www.soprasteria.com
+# SPDX-License-Identifier: AGPL-3.0-only
 # Kit: AWS directory intrusion alerting (CloudWatch Logs metric filter + alarm)
 
 variable "log_group" {

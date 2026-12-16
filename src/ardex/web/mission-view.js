@@ -1,3 +1,5 @@
+// Copyright © 2026, Sopra Steria, https://www.soprasteria.com
+// SPDX-License-Identifier: AGPL-3.0-only
 (function () {
   "use strict";
   // Read-only mission viewer. All data reaches the DOM through textContent/attributes only.

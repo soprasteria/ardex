@@ -6,6 +6,11 @@ All notable changes to ARDEX are documented in this file.
 
 ### Documentation
 
+- Sopra Steria is stated as the copyright holder (Copyright © 2026, Sopra
+  Steria, https://www.soprasteria.com) in the README, `CITATION.cff`,
+  `CONTRIBUTING.md` and `GOVERNANCE.md`; employees are credited as authors and
+  commit with their `@soprasteria.com` address. Every source file now carries
+  the copyright line and `SPDX-License-Identifier: AGPL-3.0-only`.
 - Added [`GOVERNANCE.md`](GOVERNANCE.md) and [`MAINTAINERS.md`](MAINTAINERS.md).
 - Author and maintainer contact (Alexandre Cabrol Perales,
   alexandre.cabrol@soprasteria.com) in `CITATION.cff`, `pyproject.toml` and the

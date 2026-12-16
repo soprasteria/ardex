@@ -1,3 +1,5 @@
+# Copyright © 2026, Sopra Steria, https://www.soprasteria.com
+# SPDX-License-Identifier: AGPL-3.0-only
 """Actual producer-to-browser checks; folder permission is an injected test adapter."""
 
 import json

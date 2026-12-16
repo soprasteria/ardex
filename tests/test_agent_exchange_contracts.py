@@ -1,3 +1,5 @@
+# Copyright © 2026, Sopra Steria, https://www.soprasteria.com
+# SPDX-License-Identifier: AGPL-3.0-only
 """Role contracts stay in sync with the ardex-data agent exchange catalog.
 
 Regenerate the sections with: python tests/test_agent_exchange_contracts.py --write

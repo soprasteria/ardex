@@ -1,3 +1,5 @@
+# Copyright © 2026, Sopra Steria, https://www.soprasteria.com
+# SPDX-License-Identifier: AGPL-3.0-only
 """Producer-to-browser checks for `ardex ui`: served console, waiting states and live commits."""
 
 import re
