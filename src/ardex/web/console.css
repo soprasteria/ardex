@@ -1,0 +1,65 @@
+/* Copyright © 2026, Sopra Steria, https://www.soprasteria.com
+   SPDX-License-Identifier: AGPL-3.0-only */
+/* ARDEX Console (decisions 0021 and 0023): conversation log, composer, running mode and session state. */
+.console-page main { margin-left: 0; max-width: none; padding: .75rem 1rem 1.5rem; }
+.as-panel { display: flex; flex-direction: column; gap: .6rem; }
+.as-panel .section-heading { flex-wrap: wrap; gap: .6rem; }
+.as-status.ready { background: var(--surface-tint); color: var(--accent); }
+.as-status.live { background: var(--brand-orange); color: var(--brand-ink); }
+.as-status.stale, .as-status.checking { background: var(--brand-grey-light); color: var(--brand-ink); }
+.as-notice { margin: 0; padding: .45rem .7rem; border-left: 4px solid var(--brand-purple); background: var(--surface-tint); border-radius: 0 8px 8px 0; font-size: .85rem; }
+.as-log { list-style: none; margin: 0; padding: .6rem; display: flex; flex-direction: column; gap: .6rem; min-height: 240px; max-height: min(62vh, 680px); overflow: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-soft); }
+.as-entry { max-width: min(80ch, 100%); }
+.as-empty { align-self: center; margin: auto; }
+.as-user { align-self: flex-end; padding: .5rem .75rem; border-radius: 12px 12px 2px 12px; background: var(--brand-purple); color: var(--brand-white); }
+.as-user .as-meta, .as-user time { color: var(--brand-white); }
+.as-reply { align-self: flex-start; padding: .5rem .75rem; border-radius: 12px 12px 12px 2px; background: var(--panel); border: 1px solid var(--border); }
+.as-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: .8rem; }
+.as-text { margin: .3rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.as-refs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .6rem; margin-top: .2rem; }
+.as-refs .link-button { font-family: ui-monospace, Consolas, monospace; font-size: .76rem; font-weight: 400; }
+.as-tool { align-self: flex-start; font-size: .82rem; }
+.as-tool summary { min-height: 44px; display: flex; align-items: center; gap: .4rem; cursor: pointer; color: var(--brand-grey-text); }
+.as-arguments { margin: 0; padding: .4rem .6rem; max-height: 12rem; overflow: auto; font-size: .75rem; background: var(--panel); border: 1px solid var(--border); border-radius: 6px; }
+.as-failure, .as-note { align-self: stretch; }
+.as-composer { display: flex; align-items: flex-end; gap: .5rem; }
+.as-composer textarea { flex: 1; min-height: 44px; max-height: 12rem; padding: .55rem .65rem; font: inherit; resize: vertical; border: 1px solid var(--control-border); border-radius: 8px; background: var(--panel); color: var(--text); }
+.as-composer button { min-height: 44px; min-width: 6.5rem; }
+button.danger { color: var(--brand-white); background: var(--brand-red); border-color: var(--brand-red); font-weight: 700; }
+button.danger:hover:not(:disabled) { background: var(--brand-ink); border-color: var(--brand-ink); }
+
+.as-pickers { display: flex; flex-wrap: wrap; gap: .5rem; margin-left: auto; }
+.as-pickers select { min-height: 44px; }
+.as-ref { font-family: ui-monospace, Consolas, monospace; font-size: .76rem; font-weight: 400; display: inline-flex; align-items: center; }
+.as-mode { margin: 0; padding: .45rem .7rem; border-radius: 8px; font-size: .88rem; border: 1px solid var(--border); background: var(--panel); }
+.as-mode.mode-paperwork { border-left: 4px solid var(--brand-purple); }
+.as-mode.mode-training { border-left: 4px solid var(--brand-orange); }
+.as-mode.mode-operation { border-left: 4px solid var(--brand-red); }
+.as-mode.blocked { color: var(--brand-red); border-color: rgb(207 2 43 / 45%); font-weight: 700; }
+.as-user .small { color: var(--brand-white); }
+
+/* OpenCode engine (decision 0024): session/model/effort pickers, approvals, tool activity. */
+.engine-opencode .as-pickers { align-items: flex-end; }
+.engine-opencode .as-pickers select { max-width: 22rem; }
+.engine-opencode #oc-session { max-width: 28rem; }
+.engine-opencode #oc-new { min-height: 44px; }
+.oc-approvals { display: flex; flex-direction: column; gap: .5rem; }
+.oc-approval { padding: .6rem .75rem; border: 2px solid var(--brand-orange); border-radius: 10px; background: var(--panel); box-shadow: var(--brand-shadow); }
+.oc-approval .as-arguments { margin: .35rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.oc-approval-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.oc-approval-actions button { min-height: 44px; min-width: 8rem; }
+.oc-tool summary { font-family: ui-monospace, Consolas, monospace; font-size: .78rem; }
+.oc-tool.status-error summary, .oc-tool.status-error summary span { color: var(--brand-red); }
+.oc-tool.status-running summary span:first-child::before { content: "● "; color: var(--brand-orange); }
+.oc-output { max-height: 16rem; }
+.oc-context { margin-top: .35rem; font-size: .78rem; }
+.oc-context summary { color: var(--brand-white); min-height: 32px; }
+.oc-context .as-arguments { color: var(--text); }
+.oc-reasoning summary { color: var(--brand-grey-text); }
+.oc-working p::after { content: " ▍"; }
+@media (prefers-reduced-motion: no-preference) { .oc-working p::after { animation: oc-blink 1s steps(1) infinite; } }
+@keyframes oc-blink { 50% { opacity: 0; } }
+@media (max-width: 760px) { .engine-opencode .as-pickers { margin-left: 0; width: 100%; } .engine-opencode .as-pickers .cc-field, .engine-opencode .as-pickers select { width: 100%; max-width: none; } }
+.oc-tool summary::before, .oc-reasoning summary::before, .oc-context summary::before { content: "▸"; margin-right: .35rem; }
+.oc-tool details[open] > summary::before, .oc-reasoning details[open] > summary::before, .oc-context[open] > summary::before { content: "▾"; }
+.oc-summary { font-size: .76rem; color: var(--text); background: var(--panel); border: 1px solid var(--border); border-radius: 5px; padding: 0 .35rem; max-width: 60ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

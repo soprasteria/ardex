@@ -1,5 +1,6 @@
 # Copyright © 2026, Sopra Steria, https://www.soprasteria.com
 # SPDX-License-Identifier: AGPL-3.0-only
+import gzip
 import json
 import shutil
 import subprocess
@@ -375,12 +376,20 @@ def test_standalone_report_embeds_everything_under_a_hash_only_policy(repo, tmp_
         assert f"{directive} 'sha256-{expected}'" in csp
     assert not re.search(r'(?:src|href)="(?!data:|#)', document)
     assert '<nav class="interface-links"' not in document
-    # Embedded data is inert JSON: no raw '<' can close the element early.
-    data = re.search(r'<script type="application/json" id="ardex-embedded-campaign">(.*?)</script>', document, re.S).group(1)
-    assert "<" not in data
-    embedded = json.loads(data)
+    # Embedded data is inert: gzip-compressed JSON in base64 by default, so no '<' can close the element early.
+    match = re.search(r'<script type="application/octet-stream" id="ardex-embedded-campaign" data-encoding="gzip\+base64">(.*?)</script>',
+                      document, re.S)
+    assert match and re.fullmatch(r"[A-Za-z0-9+/=]+", match.group(1))
+    embedded = json.loads(gzip.decompress(base64.b64decode(match.group(1))).decode("utf-8"))
     assert embedded["schema_version"] == "ardex.campaign-report/1" and embedded["generated_at"] == "2026-01-02T03:04:05.000Z"
     assert embedded["projection"]["items"][0]["summary"].startswith("</script>")
+    # Reproducible: the same projection and clock give the same bytes.
+    assert campaign.build_report(projection, now=NOW).decode("utf-8") == document
+    # --uncompressed keeps plain JSON with '<' escaped, and the same report content.
+    plain = campaign.build_report(projection, now=NOW, compress=False).decode("utf-8")
+    data = re.search(r'<script type="application/json" id="ardex-embedded-campaign">(.*?)</script>', plain, re.S).group(1)
+    assert "<" not in data and json.loads(data) == embedded
+    assert len(document) < len(plain)
 
 
 def test_report_command_and_watch_write_reports_outside_checkouts(repo, tmp_path):
@@ -397,3 +406,35 @@ def test_report_command_and_watch_write_reports_outside_checkouts(repo, tmp_path
     result = campaign.run(repo, ["c902-01"], web=web, report_directory=later, publish=False)
     assert result["campaigns"]["c902-01"]["report"] == str(later / "ardex-report-c902-01.html")
     assert "ardex.campaign-report/1" in (later / "ardex-report-c902-01.html").read_text()
+
+
+def window_review_record(item_ref: str) -> dict:
+    """A record following the proposed ardex-data contract, with the real `ardex review-antigen` result."""
+    from ardex.antigen_review import AntigenWindow
+
+    window = json.loads((Path(__file__).parents[1] / "examples/synthetic/overlapping-count-rule.json").read_text())
+    result = AntigenWindow.model_validate(window).review()
+    return {
+        "template_only": False, "record_type": "antigen-window-review",
+        "review_id": "5b7d2f6e-0c1a-4d7e-9a3b-2f8e6c4d1a90", "supersedes": None, "item_ref": item_ref,
+        "window": window, "result": {key: result[key] for key in (
+            "business_function", "planned_variants", "independently_matched", "independently_interrupted",
+            "path_interruption", "review", "hold_reasons")},
+        "reviewer": {"role": "detection", "tool": "ardex review-antigen", "ardex_revision": "0" * 40},
+        "reviewed_at": "2026-01-01T11:30:00Z", "metadata": metadata("detection"),
+    }
+
+
+def test_window_reviews_are_projected_with_their_review_status(repo):
+    git(repo, "checkout", "-q", "c901-01")
+    item_ref = "agents/detection/detections/unsigned-intake/detection.yaml"
+    write(repo, "agents/detection/detections/unsigned-intake/window-reviews/r1.yaml", window_review_record(item_ref))
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "window review")
+    git(repo, "checkout", "-q", "main")
+    projection = campaign.build_campaign(campaign.GitSource(repo), "c901-01", now=NOW)
+    review = next(item for item in projection["items"] if item["kind"] == "window-review")
+    assert review["status"] == "hold" and review["time"] == "2026-01-01T11:30:00.000Z"
+    assert review["body"]["result"]["path_interruption"] == "not-preventive"
+    assert "no-evidenced-discriminator" in review["body"]["result"]["hold_reasons"]
+    assert item_ref in review["refs"] and review["handling"] == {"tlp": "TLP:GREEN", "pap": "PAP:CLEAR"}  # training data is TLP:GREEN

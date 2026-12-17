@@ -9,7 +9,6 @@ from pydantic import Field, StrictInt, model_validator
 from .models import Identifier
 from .timestamps import StrictModel
 
-
 Count = Annotated[StrictInt, Field(ge=0)]
 
 

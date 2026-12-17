@@ -5,18 +5,12 @@
 
   const SCHEMA = "ardex.campaign/1";
   const INDEX_SCHEMA = "ardex.campaign-index/1";
-  const TLP = ["TLP:CLEAR", "TLP:GREEN", "TLP:AMBER", "TLP:AMBER+STRICT", "TLP:RED"];
-  const PAP = ["PAP:CLEAR", "PAP:WHITE", "PAP:GREEN", "PAP:AMBER", "PAP:RED"];
-  const ROLES = [
-    "threat-intelligence", "vulnerability-management", "detection", "investigation", "response",
-    "command-and-control", "risk-evaluation", "victim-profiler", "deception",
-  ];
-  const ROLE_LABELS = {
-    "threat-intelligence": "Threat intelligence", "vulnerability-management": "Vulnerability mgmt",
-    detection: "Detection", investigation: "Investigation", response: "Response",
-    "command-and-control": "Command & control", "risk-evaluation": "Risk evaluation",
-    "victim-profiler": "Victim profiler", deception: "Deception",
-  };
+  // Vocabularies come from the shared module (one definition for every page, Python parity tested).
+  const U = typeof module !== "undefined" && module.exports ? require("./ardex-ui-core.js") : root.ArdexUI;
+  const TLP = U.TLP_LABELS;
+  const PAP = U.PAP_LABELS;
+  const ROLES = U.ROLES;
+  const ROLE_LABELS = U.ROLE_LABELS;
   const STAGES = ["todo", "designed", "developed", "deployed", "tested"];
   const LIFECYCLE = ["detection", "posture-item", "kill-chain-antigen", "security-kit"];
   const KIND_LABELS = {
@@ -29,7 +23,7 @@
     proposal: "Defense proposal", release: "Release decision", execution: "Execution result",
     "stix-curation": "STIX curation", assessment: "Assessment", "processed-record": "Situation report",
     "evidence-manifest": "Evidence manifest", stix: "STIX object", record: "Record", exchange: "Exchange",
-    correlation: "Tracking correlation", "defense-test": "Defense test", document: "Document",
+    correlation: "Tracking correlation", "defense-test": "Defense test", "window-review": "Window review", document: "Document",
     "mission-report": "Mission report", commit: "Data commit", "evidence-group": "Evidence source",
     "alert-group": "Alerts", "victim-profile": "Victim profile", "threat-profile": "Threat profile",
     knowledge: "Knowledge", validation: "Validation", playbook: "Playbook",
@@ -38,6 +32,8 @@
   function fail(code = "invalid-campaign") { throw new Error(code); }
   function requireValue(condition, code = "invalid-campaign") { if (!condition) fail(code); }
   const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+  const stringList = (value) => Array.isArray(value) && value.every((entry) => typeof entry === "string");
+  const countMap = (value) => isObject(value) && Object.values(value).every((count) => Number.isInteger(count) && count >= 0);
   const text = (value) => (typeof value === "string" ? value : value === null || value === undefined ? "" : String(value));
 
   function parseTime(value) {
@@ -112,6 +108,17 @@
     requireValue(value.items.length <= 20000 && value.documents.length <= 5000, "campaign-too-large");
     requireValue(value.handling === null || isObject(value.handling), "invalid-campaign");
     if (value.handling) handlingOf(value.handling, "unsupported-data-marking");
+    // Every field the console dereferences is checked here, so a malformed projection is rejected, not half-rendered.
+    const campaign = value.campaign;
+    requireValue(typeof campaign.key === "string" && campaign.key.length > 0, "invalid-campaign");
+    ["modes", "scopes", "sessions", "customers"].forEach((key) => requireValue(stringList(campaign[key]), "invalid-campaign"));
+    requireValue(isObject(value.policy), "invalid-campaign");
+    requireValue(isObject(value.counts) && ["projected", "withheld", "unreadable"].every((key) => countMap(value.counts[key])), "invalid-counts");
+    requireValue(isObject(value.inventory) && ["areas", "raw_evidence_by_source", "work_files_by_area"].every((key) => countMap(value.inventory[key])), "invalid-inventory");
+    ["withheld", "unreadable"].forEach((key) => requireValue(Array.isArray(value[key]) && value[key].length <= 5000 &&
+      value[key].every((entry) => isObject(entry) && typeof entry.path === "string" && typeof entry.reason === "string"), "invalid-campaign"));
+    requireValue(value.commits.length <= 5000 && value.commits.every((commit) => isObject(commit) && typeof commit.sha === "string" &&
+      typeof commit.subject === "string"), "invalid-campaign");
     const ids = new Set();
     value.items.forEach((item) => {
       requireValue(isObject(item) && typeof item.id === "string" && typeof item.kind === "string", "invalid-item");
@@ -269,6 +276,15 @@
       transitionsByItem.get(key).push(item);
     });
     transitionsByItem.forEach((list) => list.sort((a, b) => (a.t || 0) - (b.t || 0)));
+    // Count/block observation-window reviews (proposed ardex-data contract), indexed by the reviewed item.
+    const windowReviewsByItem = new Map();
+    items.filter((item) => item.kind === "window-review").forEach((item) => {
+      const target = resolve(item.body.item_ref);
+      const key = target ? target.id : text(item.body.item_ref);
+      if (!windowReviewsByItem.has(key)) windowReviewsByItem.set(key, []);
+      windowReviewsByItem.get(key).push(item);
+    });
+    windowReviewsByItem.forEach((list) => list.sort((a, b) => (a.t || 0) - (b.t || 0)));
 
     const alerts = items.filter((item) => item.kind === "alert");
     const cycles = Array.from(new Set(alerts.map((item) => text(item.body.cycle))))
@@ -292,7 +308,7 @@
 
     return {
       projection, campaign, items: allItems, records: items, byId, byPath, documents, links, outgoing, incoming,
-      resolve, start, end, steps, roles, lifecycle, transitionsByItem, alerts, cycles, alertKeys, cycleTimes,
+      resolve, start, end, steps, roles, lifecycle, transitionsByItem, windowReviewsByItem, alerts, cycles, alertKeys, cycleTimes,
       evidence, commits, dnaNodes, dna: items.filter((item) => item.kind === "dna"),
       kinds: Array.from(new Set(allItems.map((item) => item.kind))).sort(),
     };
@@ -439,10 +455,103 @@
     return spans;
   }
 
+  // Exporter and reader error codes with an operator hint; shared by the console and the Operations page.
+  const ERROR_HINTS = Object.freeze({
+    "campaign-ref-not-found": "The branch does not exist yet. It is picked up automatically once it is created.",
+    "campaign-policy-missing": "The policy branch has no ardex-data.json. Check --policy-branch.",
+    "campaign-mode-not-synthetic": "The branch contains operation-mode records; this interface refuses them.",
+    "campaign-git-failed": "Git could not read the repository. Check that Git is installed and the checkout is intact.",
+    "git-not-found": "Git is not installed or not on PATH. Install Git, then restart `ardex ui`.",
+    "campaign-repository-missing": "The selected folder is not the top of a Git checkout.",
+    "campaign-branch-mismatch": "The response belongs to another branch, so it was discarded.",
+  });
+
+  // ---------- Antigen confidence (collaboration/antigen-confidence.md) ----------
+  // Levels are ordinal labels, never percentages. A missed or unreadable review deadline makes the current
+  // level unknown; the last assessed level stays visible as historical.
+  const CONFIDENCE_LEVELS = ["high", "medium", "low", "unknown"];
+  const INSTANT = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})/;
+  function deadlineOf(value) {
+    const match = typeof value === "string" ? INSTANT.exec(value) : null;
+    return match ? parseTime(match[0].length === 17 ? `${match[0].slice(0, 16)}:00Z` : match[0]) : null;
+  }
+  function confidenceRecords(model) {
+    return model.items.filter((item) => item.kind === "assessment" && isObject(item.body.confidence) &&
+      typeof item.body.confidence.level === "string");
+  }
+  function antigenConfidence(model, antigen, cutoff, reference) {
+    const records = confidenceRecords(model).filter((item) => {
+      const subject = isObject(item.body.subject) ? item.body.subject : {};
+      const target = typeof subject.antigen_ref === "string" ? model.resolve(subject.antigen_ref) : null;
+      return target && target.id === antigen.id && (!Number.isFinite(cutoff) || !Number.isFinite(item.t) || item.t <= cutoff);
+    }).sort((a, b) => (a.t || 0) - (b.t || 0));
+    const record = records[records.length - 1] || null;
+    if (!record) return { antigen, record: null, status: "pending", level: "unknown", recorded: null, history: [] };
+    const confidence = record.body.confidence;
+    const recorded = CONFIDENCE_LEVELS.includes(confidence.level) ? confidence.level : "unknown";
+    const freshness = isObject(confidence.freshness) ? confidence.freshness : {};
+    const asOf = parseTime(freshness.as_of) ?? record.t;
+    const deadline = deadlineOf(freshness.review_deadline);
+    let status = "current";
+    if (deadline === null) status = "unverifiable";
+    else if (Number.isFinite(reference) && reference > deadline) status = "stale";
+    return {
+      antigen, record, status, recorded, asOf, deadline,
+      level: status === "current" ? recorded : "unknown",
+      scope: text(confidence.scope), basis: Array.isArray(confidence.basis) ? confidence.basis.map(text) : [],
+      triggers: Array.isArray(freshness.update_triggers) ? freshness.update_triggers.map(text) : [],
+      notClaimed: Array.isArray(confidence.not_claimed) ? confidence.not_claimed.map(text) : [],
+      reviewText: text(freshness.review_deadline), history: records.slice(0, -1),
+    };
+  }
+  // A combined claim is unknown if any constituent is unknown, otherwise no higher than the weakest.
+  function combinedConfidence(levels) {
+    if (!levels.length || levels.includes("unknown")) return "unknown";
+    return ["low", "medium", "high"].find((level) => levels.includes(level));
+  }
+
+  // ---------- Countermeasure chain (docs/architecture.md response states) ----------
+  function countermeasures(model, items) {
+    const pick = (kind) => items.filter((item) => item.kind === kind);
+    const releases = pick("release");
+    const executions = pick("execution");
+    const decisions = pick("c2-decision");
+    return pick("proposal").sort((a, b) => (a.t || 0) - (b.t || 0)).map((proposal) => {
+      const key = proposal.body.proposal_key;
+      const decision = decisions.find((item) => item.body.proposal_ref === proposal.path) ||
+        (proposal.body.c2_decision_ref ? model.resolve(proposal.body.c2_decision_ref) : null);
+      const own = releases.filter((item) => item.body.proposal_revision_ref === proposal.path || (key && item.body.proposal_key === key));
+      const runs = executions.filter((item) => item.body.exact_proposal_ref === proposal.path ||
+        own.some((release) => item.body.release_ref === release.path));
+      const gap = (records, field) => records.map((item) => item.body[field]).filter((value) => typeof value === "string" && value.trim());
+      const validationRefs = runs.flatMap((item) => (Array.isArray(item.body.independent_validation_refs) ? item.body.independent_validation_refs : []));
+      const validationGaps = gap(runs, "independent_validation_gap");
+      const steps = [
+        { key: "proposed", label: "Proposed", records: [proposal], status: text(proposal.body.approval_status) || "submitted", time: proposal.t },
+        { key: "c2", label: "C2 decision", records: decision && items.includes(decision) ? [decision] : [],
+          status: decision && items.includes(decision) ? text(decision.body.decision) || "recorded" : "not recorded" },
+        { key: "release", label: "Human release", records: own, status: own.length ? own.map((item) => text(item.body.decision) || "recorded").join(", ") : "not recorded",
+          gaps: gap(own, "protected_approval_service_gap") },
+        { key: "execution", label: "Execution", records: runs, status: runs.length ? runs.map((item) => text(item.body.outcome) || "recorded").join(", ") : "not recorded",
+          gaps: gap(runs, "protected_executor_gap") },
+        { key: "validation", label: "Independent validation", records: [],
+          status: validationGaps.length ? "gap recorded" : validationRefs.length ? "references recorded, not verified here" : "not recorded", gaps: validationGaps },
+        { key: "effect", label: "Effect on the attack path", records: [], status: "not recorded", note: "No independent observation of path interruption in this projection." },
+        { key: "function", label: "Legitimate function retained", records: [], status: "not recorded", note: "No business-function check in this projection." },
+      ];
+      steps.forEach((step) => {
+        if (step.time === undefined) step.time = step.records.length ? Math.max(...step.records.map((item) => item.t).filter(Number.isFinite)) : null;
+        step.done = step.records.length > 0;
+      });
+      return { proposal, key: key || null, decision, releases: own, executions: runs, steps };
+    });
+  }
+
   const api = {
     SCHEMA, INDEX_SCHEMA, TLP, PAP, ROLES, ROLE_LABELS, STAGES, LIFECYCLE, KIND_LABELS,
     validate, validateIndex, build, parseTime, formatUtc, formatClock, formatDate, relative, duration,
     defaultFilters, matches, statusAt, existsAt, diff, histogram, markdown, inline, itemLabel, shortTitle, nodeKey,
+    CONFIDENCE_LEVELS, antigenConfidence, combinedConfidence, countermeasures, deadlineOf, ERROR_HINTS,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ArdexCampaign = api;

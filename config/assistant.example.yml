@@ -1,0 +1,48 @@
+---
+# ARDEX assistant configuration template (decision 0021). Copy it into approved ARDEX-private storage outside
+# every checkout, then start: ardex ui --assistant-config /secure/ardex/assistant.yml
+# Paths are relative to this file. Credential values never go here: only names of entries in the Ansible Vault.
+schema_version: ardex.assistant-config/1
+credentials:
+  # Ansible Vault-encrypted YAML mapping names to values, for example `anthropic_key: <value>`.
+  # Create it with: ansible-vault create --vault-password-file vault-password assistant.vault.yml
+  vault: assistant.vault.yml
+  # Optional, outside every checkout. Without it, ansible-vault prompts for the password on the terminal.
+  password_file: vault-password
+default_profile: claude
+profiles:
+  # api: openai (OpenAI-compatible: OpenAI, DeepSeek, Kimi, GLM, vLLM, Ollama, LiteLLM, Azure OpenAI),
+  # anthropic or google. base_url must be HTTPS, or HTTP to a loopback address. Model names are examples only.
+  - name: claude
+    api: anthropic
+    model: ""
+    credential: anthropic_key
+  - name: gemini
+    api: google
+    model: ""
+    credential: google_key
+  - name: openai
+    api: openai
+    model: ""
+    credential: openai_key
+    # token_field: max_completion_tokens   # for OpenAI models that reject max_tokens
+  - name: deepseek
+    api: openai
+    base_url: https://api.deepseek.com
+    model: ""
+    credential: deepseek_key
+  - name: kimi
+    api: openai
+    base_url: ""        # the provider's OpenAI-compatible endpoint
+    model: ""
+    credential: kimi_key
+  - name: glm
+    api: openai
+    base_url: ""        # the provider's OpenAI-compatible endpoint
+    model: ""
+    credential: glm_key
+  - name: local-open-weights
+    api: openai
+    base_url: http://127.0.0.1:8000/v1   # e.g. vLLM on a GPU server reached through an SSH tunnel
+    model: ""
+    # No credential: a local endpoint without a key.

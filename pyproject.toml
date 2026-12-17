@@ -17,7 +17,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.3,<10"]
+dev = [
+    "pytest>=8.3,<10",
+    "ruff>=0.8,<1",
+]
 browser-test = ["playwright>=1.56,<2"]
 
 [project.scripts]
@@ -34,4 +37,19 @@ ardex = ["web/published/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-ra"
+
+[tool.ruff]
+target-version = "py311"
+src = ["src", "tests"]
+# Only import wrapping uses the width: the code keeps lines up to about 140 characters.
+line-length = 140
+
+[tool.ruff.lint]
+# Conservative set (decision 0020): real errors (pyflakes, syntax/statement errors), whitespace,
+# import order and likely bugs. Line length and style modernisation rules are not enforced.
+select = ["E4", "E7", "E9", "F", "W", "I", "B"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["ardex", "tests"]

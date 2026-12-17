@@ -6,17 +6,8 @@
   const core = typeof module !== "undefined" && module.exports ?
     require("./dashboard-core.js") : root.ArdexDashboard;
   const PAGE_SIZE = 48;
-  const ROLES = [
-    ["threat-intelligence", "Threat intelligence", "CTI"],
-    ["vulnerability-management", "Vulnerability management", "VM"],
-    ["detection", "Detection", "DET"],
-    ["investigation", "Investigation", "INV"],
-    ["response", "Response", "RESP"],
-    ["command-and-control", "Command and control", "C2"],
-    ["risk-evaluation", "Risk evaluation", "RISK"],
-    ["victim-profiler", "Victim profiler", "VP"],
-    ["deception", "Deception", "DEC"],
-  ];
+  const U = typeof module !== "undefined" && module.exports ? require("./ardex-ui-core.js") : root.ArdexUI;
+  const ROLES = U.ROLES.map((role) => [role, U.ROLE_LABELS[role], U.ROLE_CODES[role]]);
   const eventKey = (event) => `event:${event.record_id}/${event.claim_id}`;
   const recordKey = (record) => `record:${record.record_id}`;
   const entityKey = (kind, id) => `${kind}:${id}`;

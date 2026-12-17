@@ -10,7 +10,10 @@
   <title>ARDEX | Mission data viewer</title>
   <link rel="stylesheet" href="brand.css">
   <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="shell.css">
   <link rel="stylesheet" href="mission.css">
+  <script defer src="ardex-ui-core.js"></script>
+  <script defer src="shell.js"></script>
   <script defer src="dashboard-core.js"></script>
   <script defer src="mission-core.js"></script>
   <script defer src="mission-view.js"></script>
@@ -18,9 +21,9 @@
 <body class="mission-page">
   <a class="skip-link" href="#main">Skip to mission data</a>
   <main id="main">
+    <div id="ardex-app-bar"></div>
     <header class="page-header">
-      <div class="workspace-brand"><span class="brand-mark" aria-hidden="true">A</span><div><p class="eyebrow">ARDEX / read-only mission data</p><h1>One attack. Every agent's view.</h1></div></div>
-      <nav class="interface-links" aria-label="Interfaces"><a href="index.html">Situation</a><a href="paperwork.html">Paperwork</a><a href="mission.html" aria-current="page">Mission</a></nav>
+      <div class="workspace-brand"><div><p class="eyebrow">ARDEX / read-only mission data</p><h1>One attack. Every agent's view.</h1></div></div>
       <span id="status-badge" class="badge">NO DATA</span>
     </header>
     <p class="notice"><strong>Public synthetic data only.</strong> Read-only projection of an <code>ardex-data</code> attack tree. No live collection, command channel, approval or agent execution. Verdicts, impact and lifecycle states are recorded claims, not proof. ARDEX never accesses ARTEX.</p>
@@ -92,8 +95,6 @@
           <label><input id="filter-evidence" type="checkbox"> Evidence only</label>
           <label><input id="filter-uncurated" type="checkbox" checked> Show uncurated contributions (labelled "uncurated")</label>
           <label><input id="filter-undated" type="checkbox"> Show undated context</label>
-          <label for="filter-tlp">Data TLP up to <select id="filter-tlp"><option value="">All TLP</option></select></label>
-          <label for="filter-pap">Data PAP up to <select id="filter-pap"><option value="">All PAP</option></select></label>
           <button id="filter-reset" type="button">Reset filters</button>
         </div>
         <fieldset class="type-filters"><legend>Object types</legend><div id="filter-types" class="type-list"></div></fieldset>
@@ -139,7 +140,7 @@
       </div>
     </div>
 
-    <footer><p>03 | ARDEX / Mission data<span class="footer-note">Read-only local page. No web server, uploads, command channel or browser persistence. Digests are exporter-reported; browser verification is unavailable.</span></p><div class="brand-signature"><img class="brand-logo" src="assets/sopra-steria-logo.svg" width="530" height="71" alt="Sopra Steria"></div></footer>
+    <footer><p>03 | ARDEX / Mission data<span class="footer-note">Read-only local page, served on loopback by <code>ardex ui</code> or opened as a file. No uploads, command channel or browser persistence. Digests are exporter-reported; browser verification is unavailable.</span></p><div class="brand-signature"><img class="brand-logo" src="assets/sopra-steria-logo.svg" width="530" height="71" alt="Sopra Steria"></div></footer>
   </main>
 </body>
 </html>

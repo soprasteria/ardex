@@ -6,10 +6,10 @@ from threading import Barrier
 
 import pytest
 
+import ardex.storage as storage
 from ardex.errors import OfflineError
 from ardex.models import Bindings, EvidenceRecord
 from ardex.storage import RecordStore
-import ardex.storage as storage
 
 
 def test_persistence_and_duplicate_delivery(tmp_path, records):

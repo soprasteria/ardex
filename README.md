@@ -83,22 +83,38 @@ flowchart LR
 
 ## Read-Only Campaign Console (`ardex ui`)
 
-ARDEX includes a zero-dependency, **loopback-only read-only web console** (`http://127.0.0.1:8768/`) and standalone HTML report exporter (`ardex report`) built with the [Sopra Steria visual standard](docs/visual-style.md). It renders STIX 2.1 relationships, Attack Path DNA, timeline replay, per-role activity, and data-bound TLP/PAP filters directly from any `ardex-data` Git branch.
+ARDEX includes a zero-dependency, **loopback-only read-only web console** (`http://127.0.0.1:8768/`) and standalone HTML report exporter (`ardex report`) built with the [Sopra Steria visual standard](docs/visual-style.md). It renders STIX 2.1 relationships, Attack Path DNA, ATT&CK/CAPEC/CWE/D3FEND flows, timeline replay, per-role activity, and data-bound TLP/PAP filters directly from any `ardex-data` Git branch.
 
 ### Relationship Graph (STIX 2.1 & Qualification Rings)
 
 <p align="center">
-  <img src="docs/assets/ardex-ui-relationship-graph.png" alt="ARDEX read-only campaign console showing the STIX 2.1 Relationship Graph on synthetic fixture data" width="100%">
+  <img src="docs/assets/ardex-ui-relationship-graph.png" alt="ARDEX campaign view showing the Relationship Graph of a three-cloud training campaign, columns by stage" width="100%">
   <br>
-  <em><code>ardex ui</code> displaying the interactive STIX 2.1 Relationship Graph (58 nodes, 157 links) with qualification rings and TLP/PAP filters on a public synthetic fixture.</em>
+  <em><code>ardex ui</code> showing the Relationship Graph of a supervised three-cloud (AWS, Azure, GCP) training campaign: 92 nodes and 321 links laid out by stage — STIX knowledge, Attack Path DNA, findings and hunts, defenses, decisions and executions, signals — with qualification rings and the TLP/PAP banner.</em>
 </p>
 
 ### Attack Path DNA (Behavioral Graph & Cross-Platform Coverage)
 
 <p align="center">
-  <img src="docs/assets/ardex-ui-attack-path-dna.png" alt="ARDEX read-only campaign console showing Attack Path DNA behavioral stages, invariants, and defensive coverage" width="100%">
+  <img src="docs/assets/ardex-ui-attack-path-dna.png" alt="ARDEX campaign view showing an Attack Path DNA revision with observed stages and per-platform coverage" width="100%">
   <br>
-  <em><code>ardex ui</code> displaying an Attack Path DNA revision (<code>credential-phish-to-mail</code>) with per-stage defensive antigen coverage, cross-platform visibility gaps, invariants, refutation conditions, and explicit unknowns.</em>
+  <em><code>ardex ui</code> showing an Attack Path DNA revision (<code>runbook-secret-exposure-to-integration-abuse</code>): six observed behavioral stages with their typed edges and defensive coverage, cross-platform observed/blind coverage, invariants, alternative explanations, refutation conditions, coverage limits and explicit unknowns.</em>
+</p>
+
+### MITRE View (ATT&CK, CAPEC, CWE, D3FEND)
+
+<p align="center">
+  <img src="docs/assets/ardex-ui-mitre.png" alt="ARDEX campaign view showing the MITRE tab: ATT&CK kill-chain flow with CAPEC, CWE and D3FEND links" width="100%">
+  <br>
+  <em><code>ardex ui</code> showing the MITRE tab: only the identifiers the campaign records reference (8 ATT&amp;CK techniques, 6 CAPEC, 21 CWE linked via CAPEC, 6 D3FEND), laid out as an ATT&amp;CK kill-chain flow with Attack Path DNA sequence arrows. Names and tactics come from hash-verified pinned catalogs; no full matrix is drawn.</em>
+</p>
+
+### Timeline (Role Swimlanes & Replay)
+
+<p align="center">
+  <img src="docs/assets/ardex-ui-timeline.png" alt="ARDEX campaign view showing role swimlanes and the attack-side timeline with the replay cursor" width="100%">
+  <br>
+  <em><code>ardex ui</code> showing campaign swimlanes per role (detection, response, command and control, alerts, qualifications, decisions, evidence, data commits) and the attack-side timeline, with the time cursor and replay bar.</em>
 </p>
 
 ---

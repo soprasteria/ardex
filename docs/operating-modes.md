@@ -1,18 +1,30 @@
 # Operating modes
 
-ARDEX has three distinct mission modes: `learning`, `training`, and `operation`.
-Mode defines the environment, adversary-control assumptions, permitted activity,
-and meaning of results. It is not a maturity score or a shortcut around authority.
+ARDEX has three distinct mission modes: **paperwork**, **training** and
+**operation** ([decision 0022](decisions/0022-paperwork-training-operation-modes.md)). Mode defines the environment, adversary-control
+assumptions, permitted activity, human-approval needs and meaning of results. It
+is not a maturity score or a shortcut around authority.
 
-**Current implementation:** learning guidance and a
-[synthetic-only offline engineering core](offline-core.md). Its fixtures use
-learning labels, not authenticated mission activation. There is no executable
-training selector, training platform or operational runtime.
+| Mode | What ARDEX may do | Human approval |
+| --- | --- | --- |
+| paperwork | No action on any system: only create or change data and repository files | Not needed for data and file changes |
+| training | Full interaction with the lab environment built for it (the assigned target assets) | Not needed per action inside the released lab scope |
+| operation | Defend real production systems ARDEX has access to | Every action, before it runs |
+
+**Stored value:** paperwork is recorded as `learning` in `ardex-data`
+(`scope.mode`), fixtures and code until the data repository migrates. In those
+places and in older documents, `learning` means paperwork mode.
+
+**Current implementation:** paperwork records and guidance, a
+[synthetic-only offline engineering core](offline-core.md) and a read-only
+console. Its fixtures use `learning` labels, not authenticated mission
+activation. There is no executable training selector, training platform,
+approval service or operational runtime.
 The requirements below must be enforced outside the models when implemented.
 
 The [five interaction ceilings](interaction-levels.md) are a separate axis:
 they bound action categories per authorized target, not the mission environment.
-No ceiling enables execution in learning, lets training reach production, or
+No ceiling enables execution in paperwork, lets training reach production, or
 substitutes for an exact operational action approval.
 
 [Standalone/collaborative coordination](collaboration-modes.md) is another
@@ -24,20 +36,25 @@ mission-mode binding or operational authority.
 
 | Mode | Purpose and environment | Who controls ARTEX? | Result |
 | --- | --- | --- | --- |
-| `learning` | Study authorized documentation and improve local knowledge, role contracts, and written scenarios | No attacker process runs | Reviewed documentation, hypotheses, and future test plans; no execution or effectiveness claim |
+| paperwork (`learning`) | Record and analyse campaign data, improve knowledge, role contracts and written scenarios; change data and repository files only | No attacker process runs | Data, documentation, hypotheses and test plans; no execution or effectiveness claim |
 | `training` | Adversarial sparring with an approved ARTEX artifact on isolated, owned lab targets | The lab owner/operator controls the exercise, both sides' scope, start/stop, resources, and reset | Evidence of performance against that scenario/version, not production assurance |
 | `operation` | Defend a victim organization's real business infrastructure during actual hostile activity | The adversary is not managed by ARDEX, the defender, or the victim organization | Evidence-qualified containment, eviction, recovery, and residual-risk findings on the authorized real scope |
 
-## Learning: documentation only
+## Paperwork: data and repository files only
 
-Use public or explicitly permitted documentation, release-approved summaries,
-and fabricated written examples. Produce knowledge, role guidance, hypotheses,
-and designs. Do not connect to live customer telemetry, acquire or execute
-offensive artifacts, start sparring, deploy decoys, or change defended systems.
-Source confidentiality and redistribution restrictions still apply.
+ARDEX takes no action on any system. It may create and change data and
+repository files: campaign data in `ardex-data` under
+[the data-repository contract](data-repository.md), and documentation. It works
+from public or explicitly permitted documentation, release-approved summaries,
+operator-fed records ([paperwork workflow](paperwork.md)) and fabricated
+examples. These changes need no human approval.
+
+Do not connect to live customer telemetry, acquire or execute offensive
+artifacts, start sparring, deploy decoys or change defended systems. Source
+confidentiality, TLP/PAP and redistribution restrictions still apply.
 
 A written attack walkthrough or simulated approval in a document is not a run,
-an execution result, or a real authorization. Learning does not imply automatic
+an execution result or a real authorization. Paperwork does not imply automatic
 model training or permission to ingest raw customer evidence.
 
 ## Training: managed adversarial sparring
@@ -58,8 +75,13 @@ resource limits, telemetry, independent evaluator, and stop/reset checks to
 the signed run release. Artifact acquisition remains separately authorized.
 
 Also bind the exact interaction policy, target ceilings and reviewed action
-classifications. A released L5 lab scope is not an operational permission or a
-blanket release of every lab action; the independent action gates remain.
+classifications. A released L5 lab scope is not an operational permission.
+
+**Full interaction inside the lab** (decision 0022): within the released lab
+scope, ARDEX may act on the lab environment built for it without a human
+approval for each action. Scope, target allow-list, interaction ceiling,
+resource limits and the out-of-band stop are still enforced outside the models.
+An action outside that scope is refused, never approved on the spot.
 
 Use dedicated isolated infrastructure, no production routes/trust/credentials,
 default-deny egress, protected telemetry, and an out-of-band stop mechanism for
@@ -68,8 +90,9 @@ restore a known baseline. A failed control blocks or stops the run; it does not
 turn the exercise into operation.
 
 The managed ARTEX participant may act adversarially only inside the released
-scenario. ARDEX's defensive changes still pass through the applicable
-independent policy and human approval controls, targeting lab assets only.
+scenario. ARDEX's defensive changes pass through the independent scope and
+policy controls and target lab assets only; they need no per-action human
+approval inside the released lab scope.
 Ordinary CI and a developer/shared host are not training environments.
 
 Keep scenario ground truth and evaluator records separate from defender inputs.
@@ -102,7 +125,9 @@ execute an unvalidated platform action or rely on a standing blanket approval in
 `operation` mode.
 
 Use customer-scoped production identities, protected evidence/audit, actual
-business dependencies, and explicit per-action human validation. Prioritize
+business dependencies, and explicit per-action human validation. An approval
+covers one exact action, target and policy revision; a prompt, model output or
+UI label is never one. Prioritize
 ongoing harm, service continuity, safety, and evidence preservation. Simulation
 outcomes cannot replace current target-state checks or independent effect
 verification. No production snapshot/reset or harmless "retry" may be assumed.
@@ -127,16 +152,16 @@ authorized responders; do not report that the attacker was stopped by that act.
   production connector or approval.
 - Mode is immutable for a case/run. A different mode requires a new authorized
   context and its own readiness checks; no in-place promotion or automatic
-  escalation from learning to training to operation.
+  escalation from paperwork to training to operation.
 - Transfer only explicitly reviewed derivatives through a controlled release
   and import process. Preserve origin mode, evidence limits, classification,
   and release reference; create new destination records. Never transfer live
-  authority, credentials, executable samples into learning, or raw production
+  authority, credentials, executable samples into paperwork, or raw production
   evidence into a training workload.
 
 `environment_kind` and deception provenance describe where content originated;
 they do not grant a mode or permission. A decoy can belong to training or
-operation. A synthetic example written during learning is not a training run.
+operation. A synthetic example written during paperwork is not a training run.
 
 Ordinary software development and inert unit tests are engineering activities,
 not an additional mode and not authorization for adversarial sparring.
@@ -147,7 +172,9 @@ release-approved summaries; actual run/case records stay in private systems.
 
 Reject missing/forged modes, mixed-mode references, training identities reaching
 production, reused approvals, and attempts to relabel a running case. Confirm
-that learning cannot dispatch execution, training can be stopped outside either
-agent, and stopping operation does not claim control of the real adversary.
-Keep learning reviews, training scores, and operational effects distinguishable
+that paperwork cannot dispatch execution, training actions stay inside the
+released lab scope and can be stopped outside either agent, every operation
+action has its own human approval, and stopping operation does not claim
+control of the real adversary. Keep paperwork reviews, training scores, and
+operational effects distinguishable
 in reports. These checks are requirements, not implemented tests.

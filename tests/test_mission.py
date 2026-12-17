@@ -139,3 +139,26 @@ def test_cli_reports_mission_page_and_refuses_unsafe_outputs(data, tmp_path, cap
     assert main(["mission", "--data-root", str(data), "--output-directory", str(checkout / "display")]) == 2
     assert json.loads(capsys.readouterr().err)["error"] == "dashboard-inside-checkout"
     assert not (checkout / "display" / MISSION_NAME).exists()
+
+
+def test_yaml_anchors_and_aliases_written_by_campaign_tooling_are_read(data):
+    record = first_record(data)
+    original = build_mission(data, now=NOW)
+    value = yaml.safe_load(record.read_text())
+    # A shared object is written by PyYAML as an anchor (&id001) and an alias (*id001), as the campaign tooling does.
+    value["aliases_ok"] = value["metadata"]["scope"]
+    record.write_text(yaml.safe_dump(value, sort_keys=False))
+    assert "*id001" in record.read_text()
+    mission = build_mission(data, now=NOW)
+    path = record.relative_to(data).as_posix()
+    entry = next(item for item in mission["records"] if item["path"] == path)
+    assert entry["record"]["aliases_ok"] == value["metadata"]["scope"]
+    assert len(mission["records"]) == len(original["records"])
+
+
+def test_alias_expansion_is_bounded(data):
+    record = first_record(data)
+    bomb = "a: &a [x, x, x, x, x, x, x, x, x, x]\n" + "".join(
+        f"{chr(98 + i)}: &{chr(98 + i)} [{', '.join(['*' + chr(97 + i)] * 10)}]\n" for i in range(6))
+    record.write_text(bomb + yaml.safe_dump({"metadata": yaml.safe_load(record.read_text())["metadata"]}))
+    rejected(data, "mission-record-too-complex")

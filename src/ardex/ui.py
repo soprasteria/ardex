@@ -12,19 +12,26 @@ campaign's data as the current one. The interface is usable immediately: a missi
 branch or a scaffold-only branch are explicit waiting states that resolve on
 their own as soon as data appears. Nothing is fetched, checked out or written
 in the data repository, and the API offers no command or upload channel.
+
+With `--assistant-config` (decision 0021), it also accepts browser prompts for the ARDEX assistant on two POST
+routes, only from the page it opened: a per-session token in the URL fragment, the exact Host and Origin,
+same-origin fetch metadata and a bounded JSON body. The assistant only reads the displayed projection.
 """
 
+import hmac
 import ipaddress
 import json
 import os
 import platform
 import re
+import secrets
 import shutil
 import socket
 import socketserver
 import subprocess
 import sys
 import threading
+import time
 import webbrowser
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -35,7 +42,8 @@ from urllib.error import URLError
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import urlopen
 
-from . import campaign
+from . import assistant as assistant_module
+from . import campaign, opencode_console
 from .errors import OfflineError
 from .inputs import canonical_json
 
@@ -60,6 +68,14 @@ CONTENT_TYPES = {
     ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png",
 }
 JSON_TYPE = "application/json; charset=utf-8"
+SESSION_HEADER = "X-ARDEX-Session"
+MAX_PROMPT_BODY = 16 * 1024
+PROMPT_ROUTES = ("/api/prompts", "/api/prompts/stop")
+# OpenCode Console engine (decision 0024): same per-tab token, Host/Origin and fetch-metadata checks as prompts.
+CONSOLE_POST_ROUTES = ("/api/console/session", "/api/console/prompt", "/api/console/permission",
+                       "/api/console/interrupt")
+CONSOLE_GET_ROUTES = ("/api/console/models", "/api/console/sessions", "/api/console/session")
+CONSOLE_ENGINES = ("auto", "opencode", "off")
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'none'; "
        "connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'; "
        "frame-ancestors 'none'")
@@ -113,6 +129,10 @@ class CampaignFeed:
         self._projections: dict[str, bytes] = {}
         self._built: dict[str, tuple[str, str | None]] = {}
         self._checked_at = _now()
+        # Read-only operating figures for the Operations page; they grant nothing and change nothing.
+        self._started_at = _now()
+        self._cycles = 0
+        self._last_cycle_seconds: float | None = None
 
     # ----- background refresh -----
     def start(self) -> None:
@@ -126,12 +146,16 @@ class CampaignFeed:
 
     def _run(self) -> None:
         while not self._stop.is_set():
+            began = time.monotonic()
             try:
                 self.refresh()
             except Exception as exc:  # Keep serving; report the failure instead of dying silently.
                 with self._lock:
                     self._repository.update(status="error", error=f"feed-failed:{type(exc).__name__}")
                     self._checked_at = _now()
+            with self._lock:
+                self._cycles += 1
+                self._last_cycle_seconds = round(time.monotonic() - began, 3)
             self._stop.wait(self.interval)
 
     def _connect(self) -> campaign.GitSource | None:
@@ -206,12 +230,16 @@ class CampaignFeed:
             with self._lock:
                 if branch not in self._entries:
                     self._entries[branch] = {**self._blank(branch), "status": "pending"}
+            began = time.monotonic()
             try:
                 projection = self._build(source, branch, policy_branch=self.policy_branch, max_tlp=self.max_tlp)
             except OfflineError as exc:
                 self._record(branch, None, str(exc))
             else:
                 self._record(branch, projection, None)
+            with self._lock:
+                self._entries[branch]["build_seconds"] = round(time.monotonic() - began, 3)
+                self._entries[branch]["built_at"] = _now()
             self._built[branch] = key
             with self._lock:
                 self._checked_at = _now()
@@ -232,7 +260,8 @@ class CampaignFeed:
     def _blank(branch: str) -> dict:
         return {"branch": branch, "file": f"campaign-{campaign._slug(branch)}.js", "checked_at": _now(),
                 "key": None, "commit": None, "commit_time": None, "generated_at": None, "sha256": None,
-                "bytes": None, "items": None, "handling": None, "error": None}
+                "bytes": None, "items": None, "handling": None, "modes": None, "error": None, "build_seconds": None,
+                "built_at": None}
 
     def _record(self, branch: str, projection: dict | None, error: str | None) -> None:
         with self._lock:
@@ -247,6 +276,7 @@ class CampaignFeed:
                     "commit_time": projection["campaign"]["commit"]["committed_at"],
                     "generated_at": projection["generated_at"], "sha256": sha256(data).hexdigest(),
                     "bytes": len(data), "items": len(projection["items"]), "handling": projection["handling"],
+                    "modes": projection["campaign"].get("modes"),
                     "error": None,
                 })
             else:
@@ -272,6 +302,9 @@ class CampaignFeed:
                     "policy_branch": self.policy_branch,
                     "max_tlp": self.max_tlp,
                     "environment_variable": ENVIRONMENT_VARIABLE,
+                    "started_at": self._started_at,
+                    "cycles": self._cycles,
+                    "last_cycle_seconds": self._last_cycle_seconds,
                 },
                 "authority_verified": False,
             }
@@ -279,6 +312,10 @@ class CampaignFeed:
     def projection(self, branch: str) -> bytes | None:
         with self._lock:
             return self._projections.get(branch)
+
+    def data_repository_path(self) -> str | None:
+        source = self._source
+        return str(source.repository) if source is not None else None
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -291,6 +328,101 @@ class _Handler(BaseHTTPRequestHandler):
 
     def do_HEAD(self) -> None:  # noqa: N802
         self._respond(include_body=False)
+
+    def do_POST(self) -> None:  # noqa: N802
+        if not self._host_allowed():
+            self._json(HTTPStatus.MISDIRECTED_REQUEST, {"error": "host-not-allowed"}, True)
+            return
+        path = urlsplit(self.path).path
+        if path not in PROMPT_ROUTES and path not in CONSOLE_POST_ROUTES:
+            self._json(HTTPStatus.NOT_IMPLEMENTED, {"error": "unsupported-method"}, True)
+            return
+        refusal = self._prompt_refusal(console=path in CONSOLE_POST_ROUTES)
+        if refusal:
+            self._json(refusal[0], {"error": refusal[1]}, True)
+            return
+        try:
+            length = int(self.headers.get("Content-Length") or "-1")
+        except ValueError:
+            length = -1
+        if not 0 < length <= MAX_PROMPT_BODY:
+            self._json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE if length > MAX_PROMPT_BODY else HTTPStatus.LENGTH_REQUIRED,
+                       {"error": "prompt-body-size"}, True)
+            return
+        try:
+            body = json.loads(self.rfile.read(length).decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            self._json(HTTPStatus.BAD_REQUEST, {"error": "prompt-body-invalid"}, True)
+            return
+        if path in CONSOLE_POST_ROUTES:
+            self._console_post(path, body)
+            return
+        helper = self.server.assistant
+        if path == "/api/prompts/stop":
+            prompt_id = body.get("prompt_id") if isinstance(body, dict) else None
+            self._json(HTTPStatus.OK, helper.stop(prompt_id) if isinstance(prompt_id, str) else
+                       {"state": "unknown"}, True)
+            return
+        outcome, receipt = helper.submit(body)
+        status = {"accepted": HTTPStatus.ACCEPTED, "duplicate": HTTPStatus.OK}.get(outcome)
+        if status is None:
+            status = HTTPStatus.CONFLICT if receipt.get("error") in ("busy", "limit-reached") \
+                else HTTPStatus.UNPROCESSABLE_ENTITY
+        self._json(status, {"outcome": outcome, **receipt}, True)
+
+    def _console_post(self, path: str, body: object) -> None:
+        console = self.server.console
+        if not isinstance(body, dict):
+            self._json(HTTPStatus.BAD_REQUEST, {"error": "prompt-body-invalid"}, True)
+            return
+        action = {"/api/console/session": console.create, "/api/console/prompt": console.prompt,
+                  "/api/console/permission": console.reply, "/api/console/interrupt": console.interrupt}[path]
+        try:
+            result = action(body)
+        except OfflineError as exc:
+            code = str(exc)
+            status = HTTPStatus.BAD_GATEWAY if code.startswith("opencode-") else \
+                HTTPStatus.CONFLICT if code == "console-session-busy" else HTTPStatus.UNPROCESSABLE_ENTITY
+            self._json(status, {"error": code}, True)
+            return
+        self._json(HTTPStatus.ACCEPTED if path == "/api/console/prompt" else HTTPStatus.OK, result, True)
+
+    def _console_get(self, path: str, query: dict, include_body: bool) -> None:
+        console = self.server.console
+        if console is None or not self._session_valid():
+            self._json(HTTPStatus.FORBIDDEN, {"error": "assistant-session-invalid"}, include_body)
+            return
+        try:
+            if path == "/api/console/models":
+                value = {"models": console.models()}
+            elif path == "/api/console/sessions":
+                value = {"sessions": console.sessions(), "roots": console.roots()}
+            else:
+                value = console.session(query.get("id", [""])[0])
+        except OfflineError as exc:
+            code = str(exc)
+            self._json(HTTPStatus.BAD_GATEWAY if code.startswith("opencode-") else HTTPStatus.NOT_FOUND,
+                       {"error": code}, include_body)
+            return
+        self._json(HTTPStatus.OK, {**value, "authority_verified": False}, include_body)
+
+    def _session_valid(self) -> bool:
+        token = self.server.session
+        offered = self.headers.get(SESSION_HEADER) or ""
+        return bool(token) and hmac.compare_digest(offered.encode(), token.encode())
+
+    def _prompt_refusal(self, console: bool = False) -> tuple[int, str] | None:
+        """Why a prompt request is refused, or None. Every check must pass; failures are not recorded."""
+        if (self.server.console if console else self.server.assistant) is None:
+            return HTTPStatus.SERVICE_UNAVAILABLE, "assistant-unavailable"
+        host = self.headers.get("Host") or ""
+        if self.headers.get("Sec-Fetch-Site") != "same-origin" or self.headers.get("Origin") != f"http://{host}":
+            return HTTPStatus.FORBIDDEN, "cross-site-request-denied"
+        if (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() != "application/json":
+            return HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "prompt-content-type"
+        if not self._session_valid():
+            return HTTPStatus.FORBIDDEN, "assistant-session-invalid"
+        return None
 
     def version_string(self) -> str:
         return self.server_version
@@ -347,6 +479,35 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(HTTPStatus.OK, {"service": SERVICE, "status": "ok", "authority_verified": False}, include_body)
         elif path == "/api/campaigns":
             self._json(HTTPStatus.OK, feed.index(), include_body)
+        elif path == "/api/assistant":
+            helper = self.server.assistant
+            value = helper.describe() if helper else {"available": False, "reason": self.server.assistant_reason,
+                                                      "authority_verified": False}
+            self._json(HTTPStatus.OK, {**value, "session_valid": bool(helper) and self._session_valid()}, include_body)
+        elif path == "/api/console":
+            console = self.server.console
+            engine = "opencode" if console else "assistant" if self.server.assistant else None
+            value = console.describe() if console else {"engine": engine, "available": bool(self.server.assistant),
+                                                       "reason": None if self.server.assistant else
+                                                       self.server.console_reason, "authority_verified": False}
+            self._json(HTTPStatus.OK, {**value, "session_valid": (console is not None or self.server.assistant is not None)
+                                       and self._session_valid()}, include_body)
+        elif path in CONSOLE_GET_ROUTES:
+            self._console_get(path, parse_qs(parts.query), include_body)
+        elif path == "/api/prompts":
+            helper = self.server.assistant
+            if helper is None or not self._session_valid():
+                self._json(HTTPStatus.FORBIDDEN, {"error": "assistant-session-invalid"}, include_body)
+                return
+            query = parse_qs(parts.query)
+            if "id" in query:
+                self._json(HTTPStatus.OK, helper.status(query["id"][0]), include_body)
+            else:
+                try:
+                    since = int(query.get("since", ["0"])[0])
+                except ValueError:
+                    since = 0
+                self._json(HTTPStatus.OK, helper.activities(since), include_body)
         elif path == "/api/campaign":
             branch = parse_qs(parts.query).get("branch", [""])[0]
             data = feed.projection(branch) if campaign.BRANCH.match(branch) else None
@@ -373,9 +534,16 @@ class InterfaceServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = sys.platform != "win32"  # Windows reuse would allow two listeners on one port.
 
-    def __init__(self, address: tuple[str, int], feed: CampaignFeed, web: Path = WEB_DIRECTORY):
+    def __init__(self, address: tuple[str, int], feed: CampaignFeed, web: Path = WEB_DIRECTORY,
+                 assistant=None, session: str | None = None, assistant_reason: str = "assistant-not-configured",
+                 console=None, console_reason: str = "console-engine-off"):
         self.feed = feed
         self.web = Path(os.path.abspath(web))
+        self.assistant = assistant
+        self.console = console
+        self.session = session if assistant is not None or console is not None else None
+        self.assistant_reason = assistant_reason
+        self.console_reason = console_reason
         super().__init__(address, _Handler)
 
     def server_bind(self) -> None:
@@ -415,13 +583,13 @@ def existing_interface(host: str, port: int) -> bool:
         return False
 
 
-def bind(feed: CampaignFeed, host: str, port: int, web: Path = WEB_DIRECTORY) -> InterfaceServer:
+def bind(feed: CampaignFeed, host: str, port: int, web: Path = WEB_DIRECTORY, **assistant) -> InterfaceServer:
     host = loopback_host(host)
     factory = _IPv6Server if ":" in host else InterfaceServer
     ports = [0] if port == 0 else list(range(port, port + PORT_ATTEMPTS))
     for candidate in ports:
         try:
-            return factory((host, candidate), feed, web)
+            return factory((host, candidate), feed, web, **assistant)
         except OSError:
             continue
     raise OfflineError("ui-port-unavailable")
@@ -447,28 +615,69 @@ def open_browser(url: str) -> bool:
         return False
 
 
+def opencode_engine(feed: CampaignFeed, *, required: bool = False, client=None):
+    """The OpenCode Console engine, or (None, reason) when the opencode command or source checkout is missing."""
+    if client is None and shutil.which("opencode") is None:
+        if required:
+            raise OfflineError("opencode-not-installed")
+        return None, "opencode-not-installed"
+    home = opencode_console.source_root()
+    if home is None:
+        if required:
+            raise OfflineError("console-source-checkout-missing")
+        return None, "console-source-checkout-missing"
+    checkouts = opencode_console.checkout_roots(home)
+    engine = opencode_console.OpenCodeConsole(client or opencode_console.OpenCodeClient(), home,
+                                              roots=lambda: [*checkouts, feed.data_repository_path()],
+                                              index=feed.index)
+    return engine, None
+
+
 def serve(repository: Path | None = None, branches: list[str] | None = None, *, host: str = DEFAULT_HOST,
           port: int = DEFAULT_PORT, policy_branch: str = "main", max_tlp: str = campaign.DEFAULT_MAX_TLP,
           interval: float = DEFAULT_INTERVAL, follow: str = "checkout", launch_browser: bool = True,
-          web: Path = WEB_DIRECTORY) -> dict:
+          web: Path = WEB_DIRECTORY, assistant_config: Path | None = None, console: str = "auto") -> dict:
     if not 0 <= port <= 65535:
         raise OfflineError("ui-port-unavailable")
+    if console not in CONSOLE_ENGINES:
+        raise OfflineError("console-engine-invalid")
     host = loopback_host(host)
     feed = CampaignFeed(repository, branches, policy_branch=policy_branch, max_tlp=max_tlp, interval=interval,
                         follow=follow)
     if port and existing_interface(host, port):
         url = f"http://{'[::1]' if ':' in host else host}:{port}/"
         opened = launch_browser and open_browser(url)
-        return {"status": "already-running", "url": url, "browser_opened": bool(opened),
-                "authority_verified": False}
-    server = bind(feed, host, port, web)
+        result = {"status": "already-running", "url": url, "browser_opened": bool(opened), "authority_verified": False}
+        if assistant_config is not None:
+            result["assistant"] = "not-attached-to-running-interface"
+        return result
+    helper, session, engine, console_reason = None, None, None, "console-engine-off"
+    if assistant_config is not None:
+        # Decrypting the vault may prompt for its password on the terminal, before anything listens.
+        config = assistant_module.load_config(assistant_config)
+        helper = assistant_module.Assistant(config, feed.projection)
+        session = secrets.token_urlsafe(32)
+    elif console != "off":
+        engine, console_reason = opencode_engine(feed, required=console == "opencode")
+        if engine is not None:
+            session = secrets.token_urlsafe(32)
+    server = bind(feed, host, port, web, assistant=helper, session=session, console=engine,
+                  console_reason=console_reason)
     feed.start()
     url = server.url
-    opened = launch_browser and open_browser(url)
+    # The token travels only in the fragment, which browsers never send to the server.
+    session_url = f"{url}#session={session}" if session else url
+    opened = launch_browser and open_browser(session_url)
     print(json.dumps({"status": "serving", "url": url, "browser_opened": bool(opened),
                       "data_repository_candidates": [str(path) for path in candidate_repositories(repository)],
+                      "assistant": helper.describe()["profiles"] if helper else None,
+                      "console": "opencode" if engine else console_reason,
                       "authority_verified": False}, sort_keys=True), flush=True)
     print(f"ARDEX web interface: {url}  (loopback only, read-only; press Ctrl+C to stop)", file=sys.stderr, flush=True)
+    if session:
+        print(f"Console session (prompts allowed only from this address; keep it private): {url}console.html#session={session}"
+              if engine else f"Assistant session (prompts allowed only from this address; keep it private): {session_url}",
+              file=sys.stderr, flush=True)
     try:
         server.serve_forever(poll_interval=0.5)
     except KeyboardInterrupt:

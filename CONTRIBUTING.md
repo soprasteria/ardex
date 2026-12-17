@@ -62,6 +62,7 @@ automated CI/CD pipelines.
   ```sh
   uv sync --extra dev
   uv run pytest -q
+  uv run ruff check src tests
   node --test tests/*.test.cjs
   ```
 

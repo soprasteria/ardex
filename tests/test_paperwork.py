@@ -11,10 +11,16 @@ from pydantic import ValidationError
 from ardex.cli import main
 from ardex.errors import OfflineError
 from ardex.paperwork import (
-    FORMAT, LEGACY_FORMAT, Store, dashboard_file, private_path, publication_lock,
-    read_dashboard_script, scope_key,
+    FORMAT,
+    LEGACY_FORMAT,
+    Store,
+    dashboard_file,
+    private_path,
+    publication_lock,
+    read_dashboard_script,
+    scope_key,
 )
-from ardex.paperwork_models import Event, FILE_NAME, Limits, Session
+from ardex.paperwork_models import FILE_NAME, Event, Limits, Session
 
 pytestmark = pytest.mark.skipif(os.name != "posix", reason="Paperwork private storage requires POSIX")
 EXAMPLES = Path(__file__).parents[1] / "examples/paperwork"

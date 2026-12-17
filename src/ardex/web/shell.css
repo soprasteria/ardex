@@ -1,0 +1,64 @@
+/* Copyright © 2026, Sopra Steria, https://www.soprasteria.com
+   SPDX-License-Identifier: AGPL-3.0-only */
+/* ARDEX application shell (decision 0019). Shared brand tokens only; loaded after brand.css and dashboard.css. */
+.app-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; padding: .35rem .6rem; margin: 0 0 .35rem;
+  border-bottom: 1px solid var(--border); background: var(--panel); }
+.app-brand { display: flex; align-items: center; gap: .55rem; margin-right: .4rem; }
+.app-brand .brand-mark { flex: 0 0 38px; width: 38px; height: 42px; font-size: 1.05rem; }
+.app-name { display: grid; line-height: 1.1; }
+.app-name strong { font-size: 1.05rem; letter-spacing: .14em; color: var(--text); }
+.app-name small { font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; color: var(--label); font-weight: 700; }
+.app-nav { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0; }
+.app-nav a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .35rem .75rem;
+  border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: .88rem; text-decoration: none; }
+.app-nav a:hover { background: var(--surface-tint); border-color: var(--accent); }
+.app-nav a[aria-current="page"] { color: var(--brand-white); background: var(--brand-purple); border-color: var(--brand-purple); font-weight: 700; }
+.app-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-left: auto; }
+.app-tool { display: inline-flex; align-items: center; gap: .45rem; font-size: .85rem; }
+.app-tool kbd, .app-shortcut-table kbd { font: inherit; font-size: .72rem; font-weight: 700; padding: .05rem .35rem; border: 1px solid var(--border);
+  border-radius: 5px; background: var(--surface-soft); color: var(--muted); white-space: nowrap; }
+.app-settings { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; }
+.app-setting { display: inline-flex; flex: 0 0 auto; align-items: center; gap: .3rem; }
+.app-setting .eyebrow { font-size: .66rem; margin: 0; }
+.app-setting select { width: auto; min-height: 44px; padding: .25rem .4rem; font-size: .84rem; border: 1px solid var(--control-border); border-radius: 8px; background: var(--panel); color: var(--text); }
+@media (max-width: 1700px) { .app-tool kbd { display: none; } }
+body[data-running-mode="training"] #app-mode { border: 2px solid var(--brand-orange); }
+body[data-running-mode="operation"] #app-mode { border: 2px solid var(--brand-red); color: var(--brand-red); font-weight: 700; }
+.app-clock { display: grid; line-height: 1.1; text-align: right; min-width: 6.5rem; }
+.app-clock strong { font-size: 1.3rem; font-variant-numeric: tabular-nums; color: var(--accent); }
+
+.app-dialog { width: min(640px, 94vw); }
+.app-dialog .section-heading h2 { color: var(--label); font-weight: 700; font-size: 1.1rem; margin: 0; }
+.app-palette-input { width: 100%; min-height: 44px; margin: .3rem 0 .5rem; padding: .4rem .7rem; border: 1px solid var(--control-border);
+  border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; }
+.app-palette-list { list-style: none; margin: 0; padding: 0; max-height: min(60vh, 520px); overflow-y: auto; display: grid; gap: .1rem; }
+.app-palette-group { margin: .5rem 0 .1rem; font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--label); }
+.app-palette-option { display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-height: 44px; padding: .3rem .6rem;
+  border: 1px solid transparent; border-radius: 8px; cursor: pointer; }
+.app-palette-option small { font-size: .75rem; color: var(--muted); }
+.app-palette-option[aria-selected="true"] { background: var(--surface-tint); border-color: var(--brand-purple); }
+.app-palette-option[aria-selected="true"] span { font-weight: 700; }
+.app-palette-empty { padding: .6rem; color: var(--muted); }
+.app-shortcut-table { width: 100%; margin: .4rem 0 .8rem; border-collapse: collapse; font-size: .88rem; }
+.app-shortcut-table caption { text-align: left; font-weight: 700; color: var(--label); padding-bottom: .2rem; }
+.app-shortcut-table th, .app-shortcut-table td { text-align: left; padding: .3rem .4rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.app-shortcut-table th { width: 38%; font-weight: 400; }
+
+@media (max-width: 700px) {
+  .app-bar { gap: .35rem .5rem; }
+  .app-nav { order: 3; flex: 1 1 100%; min-width: 0; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+  .app-settings { order: 4; flex: 1 1 100%; }
+  .app-nav a { flex: 0 0 auto; white-space: nowrap; }
+  .app-tools { margin-left: auto; }
+  .app-tool kbd { display: none; }
+  .app-clock { display: none; }
+  .app-name small { display: none; }
+  .app-brand { margin-right: 0; }
+  .app-tool { padding-inline: .55rem; }
+}
+@media print { .app-tools { display: none; } }
+@media (forced-colors: active) {
+  .app-nav a[aria-current="page"] { border: 2px solid Highlight; }
+  .app-palette-option[aria-selected="true"] { outline: 2px solid Highlight; }
+  .app-brand .brand-mark { forced-color-adjust: none; }
+}

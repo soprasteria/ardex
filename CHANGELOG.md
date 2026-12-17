@@ -22,6 +22,25 @@ All notable changes to ARDEX are documented in this file.
 - Clarified that ARDEX has no logo of its own: the only logo is the official
   Sopra Steria logo ([`NOTICE.md`](src/ardex/web/assets/NOTICE.md)).
 
+### Web console and campaign view
+
+- **Application shell:** three pages (Campaign view, Mission data, Console)
+  with global TLP, PAP and running-mode selectors that only narrow what is shown
+  or sent (`docs/decisions/0019`, `0023`).
+- **Operating modes:** `paperwork`, `training` and `operation`; operation keeps
+  explicit human validation of every platform action (`docs/decisions/0022`).
+- **Console:** a read-only campaign assistant over loopback (`0021`) and an
+  OpenCode engine with session, model and effort selection, mode rules applied
+  before every prompt, adversary-tool and supervisor paths denied, operation
+  and data above TLP:GREEN refused (`0024`).
+- **Campaign view:** split panel modules (roles, graph, defense, analysis),
+  a **MITRE** tab showing only the ATT&CK, CAPEC, CWE and D3FEND identifiers
+  seen in the data, as kill-chain and defense flows, from hash-verified pinned
+  catalogs (`0025`), and count/block window reviews in the Defense tab.
+- **Standalone report:** gzip-compressed embedded data and the new tabs.
+- **Checks:** Ruff for Python (`0020`); optional local visual comparison
+  (`tests/browser/check_visual.py`). No CI/CD pipeline is shipped.
+
 ## [0.1] (`0.1.0`) — First Developed Version
 
 First public release of **ARDEX (Artificial intelligence Response and Defense

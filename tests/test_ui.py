@@ -5,6 +5,7 @@ import json
 import socket
 import subprocess
 import threading
+import time
 from hashlib import sha256
 from pathlib import Path
 
@@ -115,6 +116,28 @@ def test_interface_is_ready_before_any_data_repository_exists(tmp_path, running)
     index = server.json("/api/campaigns")
     assert index["server"]["data_repository"]["status"] == "ready"
     assert [(entry["branch"], entry["status"]) for entry in index["campaigns"]] == [("c901-01", "data"), ("c902-01", "empty")]
+    # Read-only operating figures: build time per branch, start time and feed cycles; recorded modes for the Console.
+    assert all(isinstance(entry["build_seconds"], float) and entry["build_seconds"] >= 0 for entry in index["campaigns"])
+    assert all(campaign.normalize_instant(entry["built_at"]) for entry in index["campaigns"])
+    assert campaign.normalize_instant(index["server"]["started_at"])
+    assert index["server"]["cycles"] == 0 and index["server"]["last_cycle_seconds"] is None  # refresh() was called directly
+    assert [entry["modes"] for entry in index["campaigns"]] == [["training"], []]
+    status, headers, body = server.get("/console.html")
+    assert status == 200 and b'id="as-log"' in body and headers["Content-Type"] == "text/html; charset=utf-8"
+    assert server.get("/operations.html")[0] == 404  # decision 0023: three pages only
+
+
+def test_background_cycles_are_counted_and_timed(tmp_path):
+    feed = ui.CampaignFeed(build_repo(tmp_path / "data-repo"), interval=0.5, follow="all")
+    feed.start()
+    try:
+        deadline = time.monotonic() + 10
+        while feed.index()["server"]["cycles"] < 2 and time.monotonic() < deadline:
+            time.sleep(0.1)
+    finally:
+        feed.stop()
+    server = feed.index()["server"]
+    assert server["cycles"] >= 2 and isinstance(server["last_cycle_seconds"], float) and server["last_cycle_seconds"] >= 0
 
 
 def test_feed_discovers_campaign_trunks_and_follows_new_commits(tmp_path, running):

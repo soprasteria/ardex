@@ -7,7 +7,6 @@ import pytest
 
 from ardex.cli import main
 
-
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples/synthetic/overlapping-count-rule.json"
 
 

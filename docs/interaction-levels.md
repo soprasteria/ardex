@@ -74,7 +74,7 @@ report denied, expired or revoked access without broadening scope or credentials
 Collected results may be written to ARDEX's separately authorized private
 evidence/case/audit stores; this does not permit changing the source data or
 defended platform. Preserve provenance and handling restrictions.
-L1 is an interaction ceiling, not a fourth operating mode: learning still has
+L1 is an interaction ceiling, not a fourth operating mode: paperwork still has
 no live customer access, training uses isolated lab identities, and reading
 real customer systems or stored evidence requires operational authorization.
 
@@ -164,9 +164,12 @@ still need authorized sources, identities, classification and query budgets.
 Models, coordinators, dashboards and incoming evidence cannot choose a higher
 ceiling or author its approval.
 
-Mode remains decisive: learning permits documentation only, even with an L5
-hypothetical plan; training confines every level to released isolated lab targets;
-operation requires real customer authority. Changing level never changes mode.
+Mode remains decisive ([decision 0022](decisions/0022-paperwork-training-operation-modes.md)):
+paperwork permits only data and repository file changes, even with an L5
+hypothetical plan; training confines every level to released isolated lab
+targets, without per-action human approval inside that scope; operation requires
+real customer authority and a human approval for every action. Changing level
+never changes mode.
 
 An analysis may propose a higher-level option for review while the current
 ceiling remains lower. Mark it awaiting separate policy authorization; preparing

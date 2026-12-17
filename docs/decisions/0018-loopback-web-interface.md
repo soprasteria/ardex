@@ -3,7 +3,9 @@
 Status: implemented. This decision replaces the
 "no local web server" requirement of [decision 0008](0008-three-user-interface-profiles.md)
 for the **read-only** dashboard (profile 2) only. Profile 3 (browser prompts) is
-still not implemented and still needs its own reviewed bridge. Opening pages as
+answered by [decision 0021](0021-browser-prompts-over-loopback.md). With
+`--assistant-config`, it adds two session-bound POST routes for the read-only
+assistant; without it, everything below is unchanged. Opening pages as
 local files and the standalone report from
 [decision 0017](0017-campaign-console-from-ardex-data.md) keep working.
 
@@ -73,7 +75,8 @@ restart:
 - **Loading campaign**: a projection is being built.
 - **Initialized - no campaign records yet**: the branch is scaffold only.
 - **Error**: shows the error code and a hint, and keeps the last valid
-  generation.
+  generation. With a kept generation, the status reads **REBUILD ERROR**, never
+  **LIVE**.
 - **DISCONNECTED**: the server stopped. The page reconnects by itself.
 
 ## Authorization and exposure
@@ -122,4 +125,8 @@ restart:
   - The empty-branch state.
   - A Situation choice that polling does not override.
   - DISCONNECTED reported after the server stops.
+  - REBUILD ERROR, not LIVE, while a refused commit leaves the last valid
+    generation on screen.
+  - A slow response for a previously selected branch never reaches the
+    screen after a branch switch.
 - The existing campaign, dashboard and paperwork checks still pass.

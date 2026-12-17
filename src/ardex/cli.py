@@ -8,13 +8,13 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
+from . import campaign, paperwork, ui
 from .antigen_review import AntigenWindow
 from .dashboard import SNAPSHOT_NAME, WEB_DIRECTORY, export_dashboard
 from .errors import OfflineError
 from .inputs import MAX_RECORD_BYTES, MAX_SCENARIO_BYTES, decode_json, load_scenario, parse_record, read_bounded
-from .models import Bindings
-from . import campaign, paperwork, ui
 from .mission import MISSION_NAME, export_mission
+from .models import Bindings
 from .replay import replay
 from .storage import RecordStore
 
@@ -58,6 +58,8 @@ def main(argv: list[str] | None = None) -> int:
     report.add_argument("--output-directory", required=True, type=Path)
     report.add_argument("--policy-branch", default="main")
     report.add_argument("--max-tlp", default=campaign.DEFAULT_MAX_TLP, choices=campaign.TLP_LABELS)
+    report.add_argument("--uncompressed", action="store_true",
+                        help="Embed plain JSON (about five times larger) for browsers without DecompressionStream.")
     interface = commands.add_parser(
         "ui", help="Start the local read-only web interface (loopback only) that follows ardex-data live.",
         description="Serve the ARDEX web interface on this computer and open it in the default browser. "
@@ -78,6 +80,13 @@ def main(argv: list[str] | None = None) -> int:
     interface.add_argument("--policy-branch", default="main")
     interface.add_argument("--max-tlp", default=campaign.DEFAULT_MAX_TLP, choices=campaign.TLP_LABELS)
     interface.add_argument("--no-browser", action="store_true", help="Do not open a browser; just print the URL.")
+    interface.add_argument("--assistant-config", type=Path, default=None,
+                           help="Enable the read-only ARDEX assistant (decision 0021) with this configuration, "
+                                "kept outside every checkout; its Ansible Vault may prompt for a password.")
+    interface.add_argument("--console", choices=ui.CONSOLE_ENGINES, default="auto",
+                           help="Console engine (decision 0024): the local OpenCode service, used automatically when "
+                                "the opencode command is installed (auto), required (opencode) or disabled (off). "
+                                "--assistant-config takes precedence.")
     validate = commands.add_parser("validate", help="Validate one supported synthetic JSON record.")
     validate.add_argument("record", type=Path)
     review = commands.add_parser("review-antigen", help="Review one public synthetic count/block observation window.")
@@ -92,7 +101,8 @@ def main(argv: list[str] | None = None) -> int:
             result = ui.serve(
                 args.data_repo, args.branches, host=args.host, port=args.port, policy_branch=args.policy_branch,
                 max_tlp=args.max_tlp, interval=args.interval, launch_browser=not args.no_browser,
-                follow="all" if args.all_branches else "checkout")
+                follow="all" if args.all_branches else "checkout", assistant_config=args.assistant_config,
+                console=args.console)
         elif args.command == "campaign":
             result = campaign.run(
                 args.data_repo, args.branches, policy_branch=args.policy_branch, max_tlp=args.max_tlp,
@@ -103,11 +113,12 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "report":
             projection = campaign.build_campaign(
                 campaign.GitSource(args.data_repo), args.branch, policy_branch=args.policy_branch, max_tlp=args.max_tlp)
-            path = campaign.write_report(projection, args.output_directory)
+            path = campaign.write_report(projection, args.output_directory, compress=not args.uncompressed)
             result = {
                 "status": "synthetic-only", "report": str(path), "report_bytes": path.stat().st_size,
                 "campaign": projection["campaign"]["key"], "commit": projection["campaign"]["commit"]["sha"],
                 "items": len(projection["items"]), "authority_verified": False,
+                "embedding": "json" if args.uncompressed else "gzip+base64",
             }
         elif args.command == "mission":
             size = export_mission(args.data_root, args.output_directory)

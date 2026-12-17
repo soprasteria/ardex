@@ -10,6 +10,7 @@ are withheld and reported with a reason; raw evidence bytes are never read.
 """
 
 import base64
+import gzip
 import html
 import json
 import os
@@ -24,6 +25,7 @@ from pathlib import Path, PurePosixPath
 
 import yaml
 
+from . import taxonomy
 from .errors import OfflineError
 from .inputs import canonical_json
 from .markings import PAP_LABELS, TLP_LABELS
@@ -36,8 +38,10 @@ REPORT_SCHEMA_VERSION = "ardex.campaign-report/1"
 REPORT_PREFIX = "ardex-report-"
 CONSOLE_START = "<!-- campaign-console:start -->"
 CONSOLE_END = "<!-- campaign-console:end -->"
-REPORT_STYLES = ("brand.css", "dashboard.css", "campaign.css")
-REPORT_SCRIPTS = ("campaign-core.js", "campaign-graph.js", "campaign-view.js")
+REPORT_STYLES = ("brand.css", "dashboard.css", "shell.css", "campaign.css")
+REPORT_SCRIPTS = ("ardex-ui-core.js", "shell.js", "campaign-core.js", "campaign-graph.js", "campaign-panels-graph.js",
+                  "campaign-panels.js", "campaign-panels-defense.js",
+                  "campaign-panels-roles.js", "campaign-panels-analysis.js", "campaign-panels-mitre.js", "campaign-view.js")
 LOGO = "assets/sopra-steria-logo.svg"
 EXPORT_PREFIX = "ardex-campaign-"
 SCRIPT_PREFIX = b'document.currentScript.dispatchEvent(new CustomEvent("ardex-publication",{detail:'
@@ -88,6 +92,7 @@ CLASSIFIERS = tuple((kind, re.compile(pattern)) for kind, pattern in (
     ("alert", r"^agents/detection/alerts/.+\.ya?ml$"),
     ("transition", r"^agents/.+/transitions/[^/]+\.ya?ml$"),
     ("defense-test", r"^agents/.+/tests/[^/]+\.ya?ml$"),
+    ("window-review", r"^agents/.+/window-reviews/[^/]+\.ya?ml$"),
     ("lifecycle", r"^agents/detection/detections/[^/]+/detection\.ya?ml$"),
     ("lifecycle", r"^agents/response/(?:posture|antigens)/[^/]+/item\.ya?ml$"),
     ("lifecycle", r"^agents/response/kits/.+/kit\.ya?ml$"),
@@ -127,7 +132,7 @@ CLASSIFIERS = tuple((kind, re.compile(pattern)) for kind, pattern in (
 ))
 TIME_FIELDS = {
     "activity": ("occurred_at",), "alert": ("fired_at",), "transition": ("decided_at",),
-    "defense-test": ("tested_at", "ran_at", "decided_at"), "lifecycle": ("updated_at",),
+    "defense-test": ("tested_at", "ran_at", "decided_at"), "window-review": ("reviewed_at",), "lifecycle": ("updated_at",),
     "qualification": ("decided_at",), "correlation": ("decided_at", "updated_at"),
     "evidence-review": ("updated_at",), "hunt-result": ("ran_at",), "c2-decision": ("decided_at",),
     "stix-curation": ("curated_at",), "proposal": ("submitted_at",),
@@ -532,6 +537,8 @@ def _envelope(kind: str, path: str, blob: str, body: dict, metadata: object, lab
         if isinstance(value, str) and value:
             status = value[:120]
             break
+    if kind == "window-review" and isinstance(body.get("result"), dict) and isinstance(body["result"].get("review"), str):
+        status = body["result"]["review"][:120]  # hold | eligible-for-independent-review (proposed contract)
     return {
         "id": path, "kind": item_kind if item_kind in LIFECYCLE_KINDS else kind, "path": path, "blob": blob,
         "role": role,
@@ -678,6 +685,7 @@ def build_campaign(source: GitSource, branch: str, *, policy_branch: str = "main
 
     policy: dict = {"ref": None, "commit": None, "schema_version": None, "status": None,
                     "branch_copy": "unknown", "agents_md": False}
+    lock_text = None
     try:
         policy_ref, policy_commit = source.resolve(policy_branch)
         policy_entries = {entry["path"]: entry for entry in source.tree(policy_commit) if entry["type"] == "blob"}
@@ -690,6 +698,9 @@ def build_campaign(source: GitSource, branch: str, *, policy_branch: str = "main
             same = all(by_path.get(name, {}).get("blob") == policy_entries.get(name, {}).get("blob")
                        for name in ("AGENTS.md", "ardex-data.json"))
             policy["branch_copy"] = "identical-to-policy-ref" if same else "differs-ignored"
+        lock = policy_entries.get("references/sources.lock.yaml")
+        if lock and (lock.get("size") or 0) <= MAX_BLOB_BYTES:
+            lock_text = source.blobs([lock["blob"]])[lock["blob"]].decode("utf-8", "replace")
         base = source.merge_base(policy_commit, commit)
     except OfflineError:
         base = None
@@ -890,6 +901,10 @@ def build_campaign(source: GitSource, branch: str, *, policy_branch: str = "main
         })
 
     commits = source.log(commit, base)
+    try:
+        mitre = taxonomy.project(items, taxonomy.locate(source.repository, lock_text))
+    except (OSError, ValueError, KeyError, TypeError, OfflineError) as exc:
+        mitre = {"error": f"taxonomy-{type(exc).__name__}", "entries": []}
     status = "data" if items else "empty"
     withheld_reasons = Counter(entry["reason"] for entry in withheld)
     unreadable_reasons = Counter(entry["reason"] for entry in unreadable)
@@ -923,6 +938,7 @@ def build_campaign(source: GitSource, branch: str, *, policy_branch: str = "main
         "items": sorted(items, key=lambda item: (item["time"] or "", item["id"])),
         "documents": sorted(documents, key=lambda item: item["path"]),
         "commits": commits,
+        "taxonomy": mitre,
     }
     size = len(canonical_json(projection).encode("utf-8"))
     _require(size <= MAX_PROJECTION_BYTES, "campaign-projection-too-large")
@@ -976,12 +992,13 @@ def _csp_hash(text: str) -> str:
     return "'sha256-" + base64.b64encode(sha256(text.encode("utf-8")).digest()).decode("ascii") + "'"
 
 
-def build_report(projection: dict, *, web: Path = WEB_DIRECTORY, now: datetime | None = None) -> bytes:
+def build_report(projection: dict, *, web: Path = WEB_DIRECTORY, now: datetime | None = None, compress: bool = True) -> bytes:
     """One self-contained HTML file: console markup, styles, scripts, logo and data embedded.
 
     Scripts and styles are allowed only by their SHA-256 hashes; the page cannot load,
-    fetch or submit anything. The embedded data is inert JSON (`<` escaped), validated
-    again by the browser before display.
+    fetch or submit anything. The embedded data is inert: gzip-compressed JSON in base64 by
+    default (decompressed locally by the browser), or JSON with `<` escaped when `compress`
+    is false. The browser validates it again before display.
     """
     page = local_path(web / "index.html").read_text(encoding="utf-8")
     _require(page.count(CONSOLE_START) == 1 and page.count(CONSOLE_END) == 1, "campaign-report-template-missing")
@@ -994,7 +1011,15 @@ def build_report(projection: dict, *, web: Path = WEB_DIRECTORY, now: datetime |
     logo = base64.b64encode(local_path(web / LOGO).read_bytes()).decode("ascii")
     report = {"schema_version": REPORT_SCHEMA_VERSION, "generated_at": _now_text(now),
               "generator": "ardex report", "projection": projection}
-    data = canonical_json(report).replace("<", "\\u003c")
+    payload = canonical_json(report)
+    if compress:
+        # gzip (fixed mtime: reproducible) then base64: about one fifth of the JSON size and free of '<'.
+        # The browser decompresses it locally with DecompressionStream; nothing is fetched.
+        data = base64.b64encode(gzip.compress(payload.encode("utf-8"), compresslevel=9, mtime=0)).decode("ascii")
+        embedded = f'<script type="application/octet-stream" id="ardex-embedded-campaign" data-encoding="gzip+base64">{data}</script>\n'
+    else:
+        data = payload.replace("<", "\\u003c")
+        embedded = f'<script type="application/json" id="ardex-embedded-campaign">{data}</script>\n'
     key = html.escape(str(projection["campaign"]["key"]))
     commit = html.escape(projection["campaign"]["commit"]["sha"][:10])
     csp = ("default-src 'none'; script-src " + _csp_hash(scripts) + "; style-src " + _csp_hash(styles) +
@@ -1008,25 +1033,26 @@ def build_report(projection: dict, *, web: Path = WEB_DIRECTORY, now: datetime |
         f'<title>ARDEX report | {key}</title>\n<style>{styles}</style>\n</head>\n'
         '<body class="situation-page campaign-active report-mode">\n'
         '<a class="skip-link" href="#main">Skip to report</a>\n<main id="main">\n'
-        f'{block}\n<footer><p>ARDEX report | campaign {key} @ {commit}'
+        f'{block}\n<footer><p>01 | ARDEX report / campaign {key} @ {commit}'
         '<span class="footer-note">Standalone file. All data embedded at generation; no network, uploads or storage. '
         'Recorded claims, not proof of defensive effect or authorization.</span></p>'
         f'<div class="brand-signature"><img class="brand-logo" src="data:image/svg+xml;base64,{logo}" width="530" height="71" alt="Sopra Steria"></div></footer>\n'
         '</main>\n'
-        f'<script type="application/json" id="ardex-embedded-campaign">{data}</script>\n'
+        f'{embedded}'
         f'<script>{scripts}</script>\n'
         '<noscript>This report needs JavaScript enabled to display its embedded data.</noscript>\n'
         '</body>\n</html>\n')
     return document.encode("utf-8")
 
 
-def write_report(projection: dict, directory: Path, *, web: Path = WEB_DIRECTORY, now: datetime | None = None) -> Path:
+def write_report(projection: dict, directory: Path, *, web: Path = WEB_DIRECTORY, now: datetime | None = None,
+                 compress: bool = True) -> Path:
     destination = local_path(directory / f"{REPORT_PREFIX}{_slug(projection['campaign']['branch'])}.html")
     if any((parent / ".git").exists() for parent in destination.parents):
         raise OfflineError("dashboard-inside-checkout")
     _require(destination.parent.is_dir(), "dashboard-directory-missing")
     _require(destination.parent != web.resolve(), "dashboard-data-with-ui-assets")
-    _atomic_write(destination, build_report(projection, web=web, now=now))
+    _atomic_write(destination, build_report(projection, web=web, now=now, compress=compress))
     return destination
 
 

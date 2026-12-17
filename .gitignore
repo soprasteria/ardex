@@ -76,3 +76,7 @@ __pycache__/
 
 # Generated public-synthetic UI publications, never packaged or committed.
 /src/ardex/web/published/
+
+# CI and local check output (screenshots and fixtures from synthetic data only).
+/visual-output/
+/mission-export/

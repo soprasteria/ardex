@@ -40,6 +40,141 @@ Windows browser opens the same URL. Press Ctrl+C to stop.
   are not for public release. Any local user can reach a loopback port. See
   [decision 0018](decisions/0018-loopback-web-interface.md).
 
+### One shell on every page
+
+Every page, and the standalone report, shares one application bar
+([decisions 0019](decisions/0019-application-shell-and-navigation.md) and
+[0023](decisions/0023-three-pages-and-global-settings.md)):
+
+- **Three pages:** **Campaign view**, **Mission data** and **Console**. The
+  current page is highlighted.
+- **Three global selectors**, applied on every page:
+  - **TLP** and **PAP**: ceilings. Records above them, or with an unknown
+    marking, are hidden, and the Console never sends them to a model. Options
+    above the server's `--max-tlp` are disabled. "All" sets no ceiling. Reset
+    filters on a page keeps them.
+  - **Mode**, the running mode: **Paperwork** (no action on any system, only
+    data and repository files), **Training** (full interaction with the lab
+    built for ARDEX) or **Operation** (production: every action needs your
+    approval). See [decision 0022](decisions/0022-paperwork-training-operation-modes.md).
+    The selector never grants authority: it tells the Console how ARDEX
+    should work, and the server checks it against the campaign's recorded
+    mode.
+
+  The selections live in the address (`?tlp=`, `?pap=`, `?mode=`) and follow
+  the page links, without browser storage. The report shows only the TLP and
+  PAP selectors and never writes its address.
+- **Go to… (Ctrl+K or ⌘K):** lists the pages and sections and filters them
+  as you type. Arrow keys and Enter move to the chosen destination; Escape
+  closes the list. It only navigates: nothing is run, sent or approved from
+  it.
+- **Shortcuts (?):** lists the keyboard shortcuts for the current page. It
+  does not open while you are typing in a field.
+- **View state in the address:** the campaign view keeps `?tab=`, `?item=`
+  (the inspected record) and `?q=` (search) in the address, alongside
+  `?campaign=` and `?layout=`, so a view can be shared or reopened. These
+  parameters select what is displayed and nothing else. An `item` that this
+  projection does not contain, or that the filters hide, opens nothing and is
+  reported in a notice.
+- **Context strip:** it shows **Reference timezone**, **Time policy** and
+  **Coordination**. Projections do not record them yet, so they read "not
+  recorded" and "standalone". Times are shown in UTC and never guessed from
+  this computer.
+- **Not pages any more:** the situation view (`index.html?view=situation`)
+  and the paperwork session page (`paperwork.html`) still open from their
+  addresses and from `ardex paperwork`, because paperwork publications feed
+  them. They are not in the bar. The former Operations page is removed; the
+  server's status stays in the campaign view's live line and in
+  `/api/campaigns`.
+
+### Console page
+
+The **Console** page is a conversation with ARDEX about one campaign. By
+default it runs on the **OpenCode service installed on this computer**
+([decision 0024](decisions/0024-console-engine-opencode.md)). Start the
+interface as usual:
+
+```sh
+ardex ui                 # --console opencode to require it, --console off to disable it
+```
+
+Open the Console address that `ardex ui` opens or prints. It ends with
+`#session=…`, and only that tab may send prompts.
+
+- **Choose on the page:**
+  - The campaign.
+  - The **session**: an existing ARDEX session, or **New session**, created
+    when you send. Only sessions located in ARDEX checkouts or `ardex-data`
+    are listed; never adversary-tool, supervisor or other projects.
+  - The **model**: any enabled OpenCode model, or the OpenCode default.
+  - The **effort**: the model's levels, such as low, medium, high or max.
+- **Mode rules:** before each prompt, the session gets the bar's running-mode
+  rules.
+  - Paperwork asks before shell commands and web fetches.
+  - Training interacts fully with the lab.
+  - Operation is refused.
+  - Every mode denies adversary-tool (ARTEX) and supervisor paths.
+  - Actions that ask appear above the conversation with **Allow once** and
+    **Reject**.
+- **Campaign checks:**
+  - Training needs a training campaign.
+  - Campaigns above TLP:GREEN are refused, because OpenCode reads files
+    directly and may send them to its model provider.
+- **What you see:** replies, reasoning and every tool call (name, status, the
+  command or file, input and output) as plain text, plus **Stop** while it
+  runs. Conversations are normal OpenCode sessions: they persist and also
+  appear in the OpenCode terminal and apps.
+
+#### ARDEX's own read-only assistant (alternative)
+
+With an assistant configuration, the Console uses ARDEX's read-only assistant
+instead ([decision 0021](decisions/0021-browser-prompts-over-loopback.md)):
+
+```sh
+ardex ui --assistant-config /secure/ardex/assistant.yml
+```
+
+- **Configuration:** copy `config/assistant.example.yml` into private storage
+  outside every checkout, choose the profiles and models, and put the API keys
+  in an Ansible Vault next to it:
+
+  ```sh
+  ansible-vault create --vault-password-file vault-password assistant.vault.yml
+  ```
+
+  Without a password file, `ardex ui` asks for the vault password on the
+  terminal at start-up.
+- **Models:**
+  - `openai`: OpenAI and every OpenAI-compatible API, including DeepSeek,
+    Kimi, GLM, vLLM and Ollama.
+  - `anthropic`.
+  - `google` (Gemini).
+
+  A local model without a key needs no vault.
+- **Session:** the browser that `ardex ui` opens carries a private session in
+  its address; the terminal also prints that address.
+  - The tab keeps it while you move between pages (tab-only session storage,
+    cleared when the tab closes).
+  - Other tabs, and tabs opened after a restart, are read-only and say so.
+  - Prompts and replies are kept in the server's memory until it stops.
+- **Campaign and settings:** choose the campaign on the page. The running
+  mode and the TLP/PAP ceilings come from the bar and travel with each prompt.
+  - Paperwork works with every paperwork or training campaign.
+  - Training needs a training campaign.
+  - Operation is shown but blocked: it needs an approval for every action,
+    and that approval service does not exist yet.
+- **What it can do:** read the chosen campaign through five tools
+  (overview, record search, record, document, commits) and answer, citing
+  record ids. Mentioned records open in the campaign view.
+- **What it cannot do:** change data, run commands, contact other systems or
+  approve anything, in every mode for now. A reply is model output, not a
+  verified finding.
+- **Data leaving the computer:** what it reads goes to the selected provider:
+  never above TLP:GREEN, and never above your TLP/PAP ceilings. It refuses
+  operation data.
+- **Not in reports:** the standalone report has no Console.
+
+
 ## Opening the files directly (fallback)
 
 You can still open [`src/ardex/web/index.html`](../src/ardex/web/index.html)
@@ -63,9 +198,11 @@ record summaries, reported claims, original/UTC timestamps, evidence references,
 TLP/PAP restrictions and freshness. It does not contact adversary tooling or a live
 service. Do not load customer or adversary material.
 
-## Campaign console (ardex-data branches)
+## Campaign view (ardex-data branches)
 
-Served by `ardex ui`, `index.html` always opens on the **campaign console**.
+The **Campaign view** was called the campaign console before
+[decision 0023](decisions/0023-three-pages-and-global-settings.md); element ids
+keep the `cc-` prefix. Served by `ardex ui`, `index.html` always opens on it.
 Opened as a file, it does so whenever a campaign publication exists next to it,
 and otherwise shows the situation view described below. The header links
 **Campaigns** / **Situation** switch views without a reload.
@@ -94,26 +231,85 @@ never read. Any operation-mode record refuses the export.
 
 The console gives one shared time cursor to every view:
 
-- **Live overview**: the nine roles' recorded activity with sparklines, a
+- **Overview**: the nine roles' recorded activity with sparklines, a
   live feed of activity, alerts, decisions, lifecycle changes, findings, the
   attack-side timeline and data commits, the defense pipeline by stage, alerts
   per watcher cycle and open questions with due times.
+- **Roles**: one card for each of the nine roles in the
+  [agent catalog](../agents/README.md). Each card shows the role's
+  responsibility, its activity and blocked or failed events at the cursor,
+  the latest recorded blocker, and its primary outputs counted from records.
+  Outputs the console does not project yet read "not projected yet"; outputs
+  with no records read "none recorded". It also lists the role's latest
+  records and has a button that filters every view to the role. A card is not
+  an installed agent, a health check or a permission.
 - **Relationship graph**: a dependency-free force layout of STIX objects, DNA
   nodes, qualifications (verdict rings), detections, posture items, antigens,
   kits, proposals, C2 decisions, releases, executions, and alert and evidence
-  groups. It has layer toggles, zoom, pan, drag, fit, neighbor highlighting and
-  a **Focus view** mode.
+  groups. The default **Columns by stage** layout reads left to right: STIX
+  knowledge, Attack Path DNA, findings and hunts, defenses, decisions and
+  execution, then signals and evidence. Column placement groups element types;
+  it is not a sequence or proof of an attack path. Rows keep a minimum height,
+  so labels never overlap, and each element shows its type under its label.
+  Elements are ordered to keep linked elements level. Crowded columns split
+  into sub-columns while the width allows, then the stage grows taller rather
+  than shrinking the text. In this layout the page scrolls with the mouse
+  wheel and Ctrl + wheel zooms. **Force-directed** remains available
+  (`?layout=force`) and spreads to the stage's aspect ratio. The stage fills
+  the screen between the sticky bars and the time bar. Layer toggles, a
+  legend menu, fit, zoom, pan, neighbour highlighting and **Focus view**
+  remain. An **Accessible node and link table** lists the same elements, their
+  data markings and an inspect control.
 - **Attack Path DNA**: observed and hypothesis nodes with typed edges, the
   defensive items referencing each node, and the cross-platform coverage
   matrix, invariants, alternatives and refutation conditions.
 - **Timeline**: zoomable swimlanes (attack-side events, each role, alerts,
   transitions, qualifications, decisions, evidence collection and commits).
-  Clicking moves the cursor.
-- **Detection & alerts**: detection cards, a detection × watcher-cycle heatmap
+  Clicking moves the cursor. The swimlanes have one keyboard tab stop: arrow
+  keys move between events (left/right in a lane, up/down across lanes) and
+  Enter or Space inspects the focused event. **Unplaced source times** lists
+  the records without a resolved source time, which never receive an ingestion
+  or commit time.
+- **Detection**: detection cards, a detection × watcher-cycle heatmap
   and a filterable alert table.
-- **Defense lifecycle**: a todo → tested board replayed from recorded
-  transitions, and the proposal → C2 decision → release → execution chain.
-- **Findings, Evidence, Mission report, Data & provenance**: the latest
+- **Defense**:
+  - **Antigen confidence:** one card per kill-chain antigen. Each shows the
+    recorded ordinal level (high, medium, low or unknown, never a percentage)
+    with its claim scope, basis, as-of time, review deadline, reassessment
+    triggers and what is not claimed. A passed or unreadable review deadline
+    makes the current level unknown and keeps the assessed level as
+    historical. An antigen without an assessment reads "unknown · assessment
+    pending". A combined level is the weakest constituent, or unknown if any
+    constituent is unknown. It is always visible in the context strip.
+  - **Countermeasure chain:** one stepper per proposal: C2 decision, human
+    release, execution, independent validation, effect on the attack path and
+    legitimate function retained. Recorded gaps, such as a missing protected
+    approval service or independent validator, are shown as written. Steps
+    without records read "not recorded"; an approval or a successful execution
+    never fills the effect.
+  - **Authority, interaction ceilings and privilege:** states that the
+    projection holds no L1–L5 ceiling or relative-privilege record. It lists
+    the authority written on each proposal and release, as text rather than
+    verified policy.
+  - **Count/block window reviews:** one row per `ardex review-antigen` result
+    recorded under `agents/<role>/.../window-reviews/<uuid>.yaml`. This follows
+    the *proposed* `antigen-window-review` contract (ardex-data branch
+    `proposal/antigen-window-review`, not yet on `main`). Each row shows the
+    reviewed item, rule mode and window, business function, independent
+    variant counts, path interruption, the review (**HOLD** or *eligible for
+    independent review*) and the hold reasons. *Eligible* is not a test, an
+    approval or proof of prevention outside the window, and a count rule never
+    prevents. The latest review at the cursor also appears on the item's
+    lifecycle card.
+  - **Lifecycle board:** a todo → tested board replayed from recorded
+    transitions.
+- **Findings** also shows **taxonomy coverage**: for ATT&CK, CAPEC and
+  D3FEND, the records with a mapping block, their counts by status, the
+  distinct identifiers and the grouped reasons for unmapped records (for
+  example, no pinned catalog on this host). It lists **victim and threat
+  profiles** and **validations and defense tests**, or states that none are
+  recorded.
+- **Findings, Evidence, Report, Provenance**: the latest
   qualification per subject, evidence sources and manifests, the inert
   Markdown reports, and the pinned commit, policy, withheld and unreadable
   files, and the commit log.
@@ -122,9 +318,54 @@ The console gives one shared time cursor to every view:
 **Follow live** return to the latest generation. When a new commit is
 published, a notice summarizes the new and changed records, the indicators
 animate and the new entries are highlighted. The live state shows the
-publisher's heartbeat, not the health of sensors, agents or defenses. The
+publisher's heartbeat, not the health of sensors, agents or defenses.
+**REBUILD ERROR** replaces **LIVE** when the newest commit could not be
+projected: the last valid generation stays on screen, labelled as not current,
+with the error code. **READ ERROR** means the server answered but its response
+was rejected; **DISCONNECTED** means it did not answer (no response within
+10 s counts as no answer). The page runs at most one read at a time and
+discards a response for a branch that is no longer selected. Screen readers
+hear feed-status changes only, not the once-a-second clock updates. The
 inspector shows each record's markings, marking basis, source path, Git blob,
-taxonomy mapping status and every resolvable reference.
+taxonomy mapping status with its recorded reason, and every resolvable
+reference.
+
+### MITRE tab (ATT&CK, CAPEC, CWE, D3FEND)
+
+The **MITRE** tab shows only the identifiers that the displayed records
+reference, never a full matrix
+([decision 0025](decisions/0025-mitre-view-from-pinned-catalogs.md)):
+
+- **Attack flow:** ATT&CK tactics in kill-chain order (numbered), each holding
+  the observed techniques.
+  - Arrows follow the recorded Attack Path DNA edges; dashed means inferred.
+  - Each technique card shows:
+    - its parent technique and other tactics
+    - the CAPEC patterns recorded with it (on one STIX object or DNA node), or
+      linked to it by the CAPEC catalog
+    - their CWE weaknesses
+    - the D3FEND techniques that records apply against it
+- **Defense flow:** D3FEND tactics in catalog order (Model → Harden → Detect →
+  Isolate → Deceive → Evict → Restore), each holding the observed techniques.
+  Each card lists the records that carry the technique and the ATT&CK
+  techniques it counters.
+- **Honesty markers:**
+  - **Candidates:** identifiers that the data itself marks as unasserted are
+    shown dashed with **CANDIDATE · not a mapping**, and can be hidden.
+  - **Not in the catalog:** identifiers missing from the pinned catalog keep
+    their recorded name and are flagged.
+  - **CWE:** CWE has no pinned catalog. Weaknesses appear only as catalog
+    links from observed CAPEC patterns, and can be hidden.
+  - **Unknown mappings:** a strip counts the records whose mapping is
+    recorded as unknown, with the reasons.
+- **Catalogs:** names, tactics and CAPEC links come from the catalogs pinned in
+  `ardex-data/references/sources.lock.yaml`. They are looked up through each
+  entry's `local_checkout_hint` (next to the data repository) and used only
+  when their SHA-256 matches. Without them, names and tactics are unknown and
+  techniques sit under **No tactic**. The page itself loads nothing.
+- Select any identifier for its details and every referencing record, which
+  opens in the inspector. The time cursor and the TLP/PAP/role filters apply
+  through those records.
 
 ### Standalone report (end of cycle)
 
@@ -141,8 +382,14 @@ script, the logo and the projection embedded. It opens from any disk without
 the ARDEX checkout, a server or a network connection. It shows **FINAL REPORT**
 with its generation time and pinned commit, and is never refreshed.
 Its Content-Security-Policy allows only the embedded script and style by their
-SHA-256 hashes and permits no network access. The embedded data is inert JSON,
-re-validated by the browser. During a live watch, add
+SHA-256 hashes and permits no network access. The embedded data is
+gzip-compressed JSON in base64, which the browser decompresses locally with
+`DecompressionStream`, within a 32 MiB limit, and then validates again. The
+data is about one fifth of its JSON size: a 580-record campaign report fell from 2.6 MB
+to 0.7 MB. A browser without `DecompressionStream` shows an explicit error and
+displays nothing. `ardex report --uncompressed` embeds plain JSON instead, for
+such browsers. Reports are reproducible: the same commit and clock give the
+same bytes. During a live watch, add
 `--report-directory <folder>` to `ardex campaign`: the report is rewritten for
 every newly published commit, so the last one written is the cycle's final
 state. Reports carry the campaign's data markings; share them only as those
@@ -306,7 +553,14 @@ remains specified below and is not implemented.
 [Decision 0015](decisions/0015-continuous-stix-graph-and-role-data-products.md)
 and the [mission data model](../specs/ardex-data/definitions/mission-data.md)
 require these read-only views over an authorized, pinned attack-main snapshot.
-**None of them is implemented by the current synthetic dashboard.**
+Status: the campaign console covers the activity feed, role data products,
+Attack Path DNA and a relationship graph. `mission.html`, fed by
+`ardex mission --data-root <tree> --output-directory <folder>`, is an offline
+viewer for the stricter mission data contract: every record carries known
+markings and a companion, and one scope binds the whole tree. It reads YAML
+anchors and aliases like the console, but it does not apply the training-mode
+TLP:GREEN rule and cannot read campaign branches. The full canonical graph
+below (icons, uncurated toggle, label colouring) is not implemented.
 
 - **Agent activity.** A merged, time-ordered feed of every role's `activity/`
   events: action, goal, summary, inputs and outputs (as links), and blockers.
@@ -463,11 +717,30 @@ and autonomous training/operation remain unavailable.
 
 ## Development checks
 
+The pages have no build step. Shared code is loaded as plain scripts, in this
+order:
+
+| Script | Role |
+| --- | --- |
+| `ardex-ui-core.js` | The only definition of TLP/PAP labels, the nine roles and their catalog of duties and outputs (Python parity is tested); safe DOM helpers; progressive **Show more** lists |
+| `shell.js` / `shell.css` | Application bar with three pages and the global TLP, PAP and running-mode selectors, navigation palette and shortcut sheet (decisions [0019](decisions/0019-application-shell-and-navigation.md) and [0023](decisions/0023-three-pages-and-global-settings.md)) |
+| `campaign-core.js`, `campaign-graph.js` | Campaign projection model and dependency-free graph engines |
+| `campaign-panels-graph.js`, `campaign-panels.js`, `campaign-panels-defense.js`, `campaign-panels-roles.js`, `campaign-panels-analysis.js` | Console tab renderers. Each receives a declared context from `campaign-view.js` |
+| `campaign-view.js` | Console core: loading, state, header, inspector and controls |
+| `console.js` / `console.css` | Console page: chat with the read-only ARDEX assistant ([decision 0021](decisions/0021-browser-prompts-over-loopback.md)) |
+
+Long lists show their first page and a **Show N more (M not shown)** button,
+instead of hiding the rest. The number shown is remembered for each list
+while the campaign stays the same. `tests/test_web_modules.py` checks
+vocabulary parity, script order and that every panel receives the core
+functions it calls.
+
 Run Python and dependency-free JavaScript checks from the repository:
 
 ```sh
-.venv/bin/python -m pytest -q
-node --test tests/dashboard.test.cjs tests/paperwork.test.cjs tests/campaign.test.cjs tests/mission.test.cjs
+uv run ruff check src tests
+uv run pytest -q
+node --test tests/*.test.cjs
 ```
 
 Node is only a test runner, not an operator requirement. Optional local-file
@@ -476,8 +749,19 @@ browser checks use Playwright in the development environment:
 ```sh
 .venv/bin/python -m pip install -e '.[dev,browser-test]'
 .venv/bin/python -m playwright install chromium
-.venv/bin/python -m unittest tests.browser.check_dashboard tests.browser.check_paperwork tests.browser.check_campaign tests.browser.check_ui
+.venv/bin/python -m unittest tests.browser.check_ui tests.browser.check_campaign tests.browser.check_dashboard \
+  tests.browser.check_paperwork tests.browser.check_mission tests.browser.check_visual
 ```
+
+ARDEX ships without an automated CI/CD pipeline ([decision 0020](decisions/0020-ruff.md)):
+run these checks locally before opening a pull request.
+
+`tests.browser.check_visual` compares eight synthetic views with reviewed
+screenshots of one environment, because the pages use the host's fonts. It
+skips, and says why, unless `ARDEX_VISUAL_ENV` names an environment with
+baselines in `tests/browser/baselines/<environment>/`. No baselines are
+published: create them with `ARDEX_VISUAL_UPDATE=1`, review them, then compare
+later changes against them. Any intended visual change needs new baselines.
 
 The browser needs its normal OS libraries and sandbox support. Do not disable
 host/browser protections to make tests pass. Browser checks use only synthetic

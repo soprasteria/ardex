@@ -104,7 +104,14 @@ test("parseTime normalizes offsets to UTC milliseconds and refuses ambiguous val
 
 test("unknown impact stays gray while a recorded zero impact is green", () => {
   assert.equal(M.impactColor(null), M.IMPACT_UNKNOWN);
-  assert.equal(M.impactColor(0), "#277a4d");
+  assert.equal(M.impactColor(0), "#C9B4DE");
+  // Steps round up, so an assessed non-zero impact never shows as zero, and every colour is a brand token.
+  assert.equal(M.impactColor(5), M.impactColor(25));
+  assert.equal(M.impactColor(90), M.impactColor(100));
+  const brand = ["#4D1D82", "#8B1D82", "#CF022B", "#EF7D00", "#2A1449", "#595959", "#7F7F7F", "#C9B4DE"];
+  for (const score of [null, 0, 5, 15, 30, 50, 65, 75, 90, 100]) assert.ok(brand.includes(M.impactColor(score)), String(score));
+  for (const type of ["incident", "campaign", "ipv4-addr", "unknown-type"]) assert.ok(brand.includes(M.typeColor(type)), type);
+  assert.equal(M.dim("#CF022B"), "rgba(207, 2, 43, 0.5)");
   assert.notEqual(M.impactColor(0), M.IMPACT_UNKNOWN);
   assert.equal(M.parseImpact("SSG-STIX-IMPACT/2.1/AV:NI/TR:-/IN:N/CF:N").score, 0);
   assert.equal(M.parseImpact("SSG-STIX-IMPACT/2.1/AV:NS/TR:UA/IN:U/CF:U").score, null);
@@ -169,19 +176,25 @@ test("timeline dwell accepts 0.001 to 2147483 seconds", () => {
 });
 
 test("the exported synthetic mission fixture loads into the model", (t) => {
+  // CI exports the fixture in the Python job (ARDEX_MISSION_EXPORT) and requires it (ARDEX_REQUIRE_FIXTURE).
+  const exported = process.env.ARDEX_MISSION_EXPORT;
   const python = process.env.ARDEX_PYTHON || path.join(__dirname, "..", ".venv", "bin", "python");
-  if (!fs.existsSync(python)) {
-    t.skip("ARDEX Python environment unavailable");
-    return;
+  let out = exported;
+  if (!exported) {
+    if (!fs.existsSync(python)) {
+      assert.ok(!process.env.ARDEX_REQUIRE_FIXTURE, "ARDEX_REQUIRE_FIXTURE is set but no exported fixture or Python is available");
+      t.skip("ARDEX Python environment unavailable");
+      return;
+    }
+    out = fs.mkdtempSync(path.join(os.tmpdir(), "ardex-mission-"));
+    t.after(() => fs.rmSync(out, { recursive: true, force: true }));
+    const root = path.join(__dirname, "..");
+    const run = spawnSync(python, ["-m", "ardex", "mission", "--data-root",
+      path.join(root, "examples", "synthetic", "mission"), "--output-directory", out],
+    { cwd: root, encoding: "utf8", env: { ...process.env, PYTHONPATH: path.join(root, "src") } });
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+    assert.match(JSON.parse(run.stdout).dashboard_url, /mission\.html$/);
   }
-  const out = fs.mkdtempSync(path.join(os.tmpdir(), "ardex-mission-"));
-  t.after(() => fs.rmSync(out, { recursive: true, force: true }));
-  const root = path.join(__dirname, "..");
-  const run = spawnSync(python, ["-m", "ardex", "mission", "--data-root",
-    path.join(root, "examples", "synthetic", "mission"), "--output-directory", out],
-  { cwd: root, encoding: "utf8", env: { ...process.env, PYTHONPATH: path.join(root, "src") } });
-  assert.equal(run.status, 0, run.stdout + run.stderr);
-  assert.match(JSON.parse(run.stdout).dashboard_url, /mission\.html$/);
   const value = M.validate(JSON.parse(fs.readFileSync(path.join(out, M.FILE_NAME), "utf8")));
   assert.deepEqual(value.integrity.dangling_refs, []);
   const model = M.build(value);

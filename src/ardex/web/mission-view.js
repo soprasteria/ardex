@@ -9,8 +9,9 @@
   const byId = (id) => document.getElementById(id);
   const GRAPH_TABS = ["relationship", "attack", "infrastructure"];
   const PAGE_SIZE = 20;
-  const CURRENT_OUTLINE = "#172b3b";
-  const VERDICT_COLORS = { compromised: "#cb334d", suspicious: "#e37618", legitimate: "#277a4d" };
+  const CURRENT_OUTLINE = "#2A1449"; // brand ink
+  // Brand palette; verdict text stays readable on white (WCAG AA) and is always written out, never colour alone.
+  const VERDICT_COLORS = { compromised: "#CF022B", suspicious: "#8B1D82", legitimate: "#595959" };
   const STATUSES = ["todo", "designed", "developed", "deployed", "tested"];
   const GRAPH_SIZE = { relationship: [1600, 1000], infrastructure: [1600, 900] };
   const DEVIATIONS = [
@@ -22,6 +23,7 @@
     "The ATT&CK release is not pinned in the export; identifiers are shown as recorded.",
     "Evidence rows are whole STIX evidence objects, not raw log samples; no current-window aggregate rows are needed.",
     "Panels resize with the browser's native resize handle; per-edge keyboard resize handles are not implemented.",
+    "All colours follow the Sopra Steria palette: STIX types share palette colours (shape, legend and label name the type); impact uses five palette steps, rounded up, instead of the green-to-red reference ramp; past support fades by transparency instead of darkening.",
   ];
 
   // ------------------------------------------------------------------ DOM helpers (no innerHTML)
@@ -70,7 +72,7 @@
   }
   function verdictTag(verdict) {
     if (!verdict) return el("span", { class: "verdict-tag none", text: "no verdict" });
-    return el("span", { class: `verdict-tag ${verdict}`, text: verdict, style: { "--verdict": VERDICT_COLORS[verdict] || "#4f5b66" } });
+    return el("span", { class: `verdict-tag ${verdict}`, text: verdict, style: { "--verdict": VERDICT_COLORS[verdict] || "#595959" } });
   }
   function impactBadge(score, vector) {
     const text = score === null || score === undefined ? "impact N/A (unknown)" : `impact ${score}`;
@@ -300,13 +302,16 @@
     S.page.objects = 0;
     renderAll();
   }
+  function applyCeilings() {
+    const settings = window.ArdexShell ? window.ArdexShell.settings() : { tlp: "", pap: "" };
+    S.filters.tlp = settings.tlp;
+    S.filters.pap = settings.pap;
+  }
   function syncFilterInputs() {
     byId("filter-search").value = S.filters.search;
     byId("filter-evidence").checked = S.filters.evidenceOnly;
     byId("filter-uncurated").checked = S.filters.uncurated;
     byId("filter-undated").checked = S.filters.undated;
-    byId("filter-tlp").value = S.filters.tlp;
-    byId("filter-pap").value = S.filters.pap;
     buildTypeFilters();
   }
 
@@ -597,10 +602,10 @@
   function markerDefs(prefix) {
     return svg("defs", {}, svg("marker", { id: `${prefix}-arrow`, viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7",
       markerHeight: "7", orient: "auto-start-reverse", markerUnits: "userSpaceOnUse" },
-    svg("path", { d: "M0,0 L10,5 L0,10 z", fill: "#33414c" })),
+    svg("path", { d: "M0,0 L10,5 L0,10 z", fill: "#2A1449" })),
     svg("marker", { id: `${prefix}-arrow-large`, viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "14",
       markerHeight: "14", orient: "auto-start-reverse", markerUnits: "userSpaceOnUse" },
-    svg("path", { d: "M0,0 L10,5 L0,10 z", fill: "#33414c" })));
+    svg("path", { d: "M0,0 L10,5 L0,10 z", fill: "#2A1449" })));
   }
   function nodeColor(value) {
     const base = M.impactColor(value.impact);
@@ -652,7 +657,7 @@
     empty.textContent = "No objects match the filters at this cutoff. Adjust filters, enable undated context or move the cutoff.";
     follow("relationship");
     const [w, h] = canvasSize("relationship");
-    const root = svg("svg", { viewBox: `0 0 ${w} ${h}`, class: "graph-svg", role: "img",
+    const root = svg("svg", { viewBox: `0 0 ${w} ${h}`, class: "graph-svg", role: "group",
       "aria-label": `Relationship graph with ${shown.length} visible objects` });
     const group = svg("g", { class: "viewport" });
     root.append(markerDefs("rel"), svg("rect", { x: 0, y: 0, width: "100%", height: "100%", fill: "transparent" }), group);
@@ -859,7 +864,7 @@
     });
     const height = Math.max(400, ...[...positions.values()].map((p) => p.y + p.h / 2 + 40));
     const [vw, vh] = canvasSize("infrastructure");
-    const root = svg("svg", { viewBox: `0 0 ${vw} ${vh}`, class: "graph-svg", role: "img",
+    const root = svg("svg", { viewBox: `0 0 ${vw} ${vh}`, class: "graph-svg", role: "group",
       "aria-label": `Infrastructure flow with ${items.length} assets` });
     const group = svg("g", { class: "viewport" });
     root.append(markerDefs("infra"), svg("rect", { x: 0, y: 0, width: "100%", height: "100%", fill: "transparent" }), group);
@@ -946,8 +951,8 @@
         types.map((type) => legendRow(legendGlyph(M.RECT_TYPES.has(type) ? "rect" : M.SCO_TYPES.has(type) ? "diamond" : "circle", M.typeColor(type)), type))),
       el("p", { text: "Rectangle: incident, campaign, grouping, report, infrastructure. Diamond: cyber observable (SCO). Circle: other STIX domain objects." }));
       parts.push(el("h4", { text: "Links" }), el("ul", {},
-        legendRow(legendGlyph("solid", "#33414c"), "Solid: explicit STIX relationship, arrow from source_ref to target_ref."),
-        legendRow(legendGlyph("dashed", "#33414c"), "Dashed: embedded reference, arrow from the referencing object to the referenced object."),
+        legendRow(legendGlyph("solid", "#2A1449"), "Solid: explicit STIX relationship, arrow from source_ref to target_ref."),
+        legendRow(legendGlyph("dashed", "#2A1449"), "Dashed: embedded reference, arrow from the referencing object to the referenced object."),
         el("li", { text: "Neither is a proven attack path; direction is STIX reference direction, not attacker/victim role." })));
     } else if (tab === "attack") {
       parts.push(el("h4", { text: "Cards" }), el("ul", {},
@@ -956,24 +961,25 @@
         el("li", { text: "No arrows between actions: no causal sequence is recorded." })));
     } else {
       parts.push(el("h4", { text: "Assets and boundaries" }), el("ul", {},
-        legendRow(legendGlyph("rect", "#297faf"), "Card: asset or account; thick outline = victim asset (member of a victim-profile infrastructure)."),
+        legendRow(legendGlyph("rect", M.typeColor("ipv4-addr")), "Card: asset or account; thick outline = victim asset (member of a victim-profile infrastructure)."),
         legendRow(legendGlyph("enclosure", "#4d1d82"), "Enclosure: recorded consists-of boundary. Logical grouping, not a network or trust zone."),
         el("li", { text: "Outside known infrastructure: no recorded boundary; hosting unknown, not on-premises." })),
       el("h4", { text: "Links" }), el("ul", {},
-        legendRow(legendGlyph("solid", "#33414c"), "Solid: measured network traffic, arrow from src_ref to dst_ref."),
-        legendRow(legendGlyph("dashed", "#33414c"), "Dashed: source-reported communicates-with relationship; count unknown.")));
+        legendRow(legendGlyph("solid", "#2A1449"), "Solid: measured network traffic, arrow from src_ref to dst_ref."),
+        legendRow(legendGlyph("dashed", "#2A1449"), "Dashed: source-reported communicates-with relationship; count unknown.")));
     }
     parts.push(el("h4", { text: "Counts" }), el("ul", {},
       el("li", { text: `n: 12 = 12 distinct supporting events through the cutoff (union of groups, not additive across items). Size uses log scale over the full population N = ${S.model.population}.` }),
       el("li", { text: "n: 1* = source-backed item without a measured count; weight 1, not one measured event." }),
       el("li", { text: "undated = no supported event time; shown only with the undated filter, never current." })));
     parts.push(el("h4", { text: "Impact (fill / inner line)" }), el("ul", {},
-      [0, 25, 50, 75, 100].map((score) => legendRow(legendGlyph("circle", "#33414c", M.impactColor(score)), `score ${score}`)),
-      legendRow(legendGlyph("circle", "#33414c", M.IMPACT_UNKNOWN), "N/A: unknown or unassessed (gray). Not the same as assessed zero (green)."),
+      M.IMPACT_STOPS.map(([limit], index) => legendRow(legendGlyph("circle", "#2A1449", M.impactColor(limit)),
+        index ? `score ${M.IMPACT_STOPS[index - 1][0] + 1}–${limit}` : "score 0 (assessed, no impact)")),
+      legendRow(legendGlyph("circle", "#2A1449", M.IMPACT_UNKNOWN), "N/A: unknown or unassessed (grey). Not the same as assessed zero (lavender)."),
       el("li", { text: "Local ordinal model: maximum dimension weight, not CVSS, probability or severity." })));
     parts.push(el("h4", { text: "Time" }), el("ul", {},
-      legendRow(legendGlyph("current", "#33414c", M.impactColor(null)), "Current: new support in the selected window; dark outline that blinks three times on a new view, then stays solid (steady with reduced motion)."),
-      legendRow(legendGlyph("circle", "#33414c", M.dim(M.impactColor(null))), "Past: unchanged earlier support, colors dimmed (×0.8)."),
+      legendRow(legendGlyph("current", "#2A1449", M.impactColor(null)), "Current: new support in the selected window; dark outline that blinks three times on a new view, then stays solid (steady with reduced motion)."),
+      legendRow(legendGlyph("circle", "#2A1449", M.dim(M.impactColor(null))), "Past: unchanged earlier support, colours faded (50% opacity)."),
       el("li", { text: "A forward window can include different event times: current items are not necessarily simultaneous or causal." })));
     parts.push(el("h4", { text: "Verdict tags" }), el("ul", {},
       ["compromised", "suspicious", "legitimate"].map((verdict) => el("li", {}, verdictTag(verdict), " latest recorded qualification"))));
@@ -1402,19 +1408,16 @@
       renderTimeline();
     });
 
-    for (const [id, labels] of [["filter-tlp", M.TLP_LABELS], ["filter-pap", M.PAP_LABELS]]) {
-      labels.forEach((text) => byId(id).append(el("option", { value: text, text })));
-      byId(id).addEventListener("change", (event) => {
-        S.filters[id === "filter-tlp" ? "tlp" : "pap"] = event.target.value;
-        filtersChanged();
-      });
-    }
+    // The TLP and PAP ceilings are global, chosen in the application bar (decision 0023).
+    applyCeilings();
+    if (window.ArdexShell) window.ArdexShell.onSettings(() => { applyCeilings(); filtersChanged(); });
     byId("filter-search").addEventListener("input", (event) => { S.filters.search = event.target.value; filtersChanged(); });
     byId("filter-evidence").addEventListener("change", (event) => { S.filters.evidenceOnly = event.target.checked; filtersChanged(); });
     byId("filter-uncurated").addEventListener("change", (event) => { S.filters.uncurated = event.target.checked; filtersChanged(); });
     byId("filter-undated").addEventListener("change", (event) => { S.filters.undated = event.target.checked; filtersChanged(); });
     byId("filter-reset").addEventListener("click", () => {
       S.filters = M.defaultFilters();
+      applyCeilings(); // Global ceilings are not page filters: they stay until changed in the bar.
       syncFilterInputs();
       stopPlayback(false);
       S.paused = false;

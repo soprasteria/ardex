@@ -145,6 +145,13 @@ Browser prompt -> session-bound native IPC -> ARDEX CLI -> scoped backend
 Browser output <- responses / task events / permitted views <- ARDEX CLI
 ```
 
+[Decision 0021](decisions/0021-browser-prompts-over-loopback.md) replaces the
+native IPC requirement below with a narrow, session-bound prompt endpoint on the
+`ardex ui` loopback server. Its first slice is implemented: the Console page
+([decision 0023](decisions/0023-three-pages-and-global-settings.md)), whose ARDEX
+agent loop only reads the chosen paperwork or training campaign. The rest of
+this section remains the general requirement.
+
 Use a reviewed native IPC mechanism without a local TCP/HTTP/WebSocket listener.
 Candidates are an isolated Chromium process controlled through an OS debugging
 pipe, or an explicitly installed browser extension with Native Messaging.

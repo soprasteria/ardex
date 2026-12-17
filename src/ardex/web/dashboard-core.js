@@ -7,8 +7,9 @@
   const MAX_BYTES = 2 * 1024 * 1024;
   const MAX_ITEMS = 1000;
   const EXPORT_MAX_AGE_MS = 60000;
-  const TLP_LABELS = Object.freeze(["TLP:CLEAR", "TLP:GREEN", "TLP:AMBER", "TLP:AMBER+STRICT", "TLP:RED"]);
-  const PAP_LABELS = Object.freeze(["PAP:CLEAR", "PAP:WHITE", "PAP:GREEN", "PAP:AMBER", "PAP:RED"]);
+  const U = typeof module !== "undefined" && module.exports ? require("./ardex-ui-core.js") : root.ArdexUI;
+  const TLP_LABELS = U.TLP_LABELS;
+  const PAP_LABELS = U.PAP_LABELS;
   const isPaperwork = (snapshot) => ["ardex.paperwork/1", "ardex.paperwork/2"].includes(snapshot?.schema_version);
   const CONTEXT_KEYS = [
     "campaign_id", "time_policy_ref", "customer_id", "case_id", "mode",

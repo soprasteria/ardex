@@ -1,13 +1,12 @@
 /* Copyright © 2026, Sopra Steria, https://www.soprasteria.com
    SPDX-License-Identifier: AGPL-3.0-only */
 .situation-page main { margin: 0; padding: .5rem; }
-.situation-workbench { display: grid; grid-template-rows: repeat(4, auto) minmax(360px, 1fr) auto; gap: .5rem; height: calc(100dvh - 1rem); min-height: min-content; }
+.situation-workbench { display: grid; grid-template-rows: repeat(3, auto) minmax(360px, 1fr) auto; gap: .5rem; height: calc(100dvh - 1rem - var(--app-bar-height, 0px)); min-height: min-content; }
 .situation-page .page-header { margin: 0; }
 .workspace-brand { display: flex; align-items: center; gap: .6rem; }
 .workspace-brand h1 { font-size: clamp(1.4rem, 2vw, 1.8rem); margin: 0; }
 .workspace-brand .eyebrow { margin-bottom: .2rem; }
-.situation-page .interface-links { margin: 0; min-width: 200px; }
-.graph-tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin: 0; }
+.graph-tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin: 0; flex: 1 1 32rem; max-width: 46rem; }
 .graph-tabs button { font-weight: 700; flex: 1; }
 .graph-tabs [aria-selected="true"] { background: var(--accent); color: var(--panel); border-color: var(--accent); }
 .situation-page .notice { margin: 0; padding: .4rem .65rem; }
@@ -51,10 +50,13 @@ button.agent-action { width: 100%; padding: .4rem; text-align: left; }
 .edge-label { fill: var(--text); font-size: 10px; paint-order: stroke; stroke: var(--surface-tint); stroke-width: 5px; stroke-linejoin: round; }
 .graph-node[aria-pressed="true"] .node-outline, .graph-node:focus .node-outline,
 .graph-edge[aria-pressed="true"] .edge-line, .graph-edge:focus .edge-line { stroke: var(--accent); stroke-width: 5; }
-.graph-tools { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .4rem 0; }
+.graph-tools { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .25rem 0; }
 .graph-tools button { padding: .35rem .5rem; font-size: .8rem; }
 .motion-control { font-size: .75rem; color: var(--muted); }
-.graph-legend { margin-bottom: .3rem; }
+.graph-legend { margin-bottom: 0; }
+/* The text-equivalent table opens on its own full-width row below the graph controls. */
+.graph-tools > #graph-table-details { margin: 0; }
+.graph-tools > #graph-table-details[open] { flex-basis: 100%; }
 .inspector { overflow-y: auto; }
 .inspector .section-heading button { padding: .35rem .5rem; font-size: .8rem; }
 .inspector .detail-grid { font-size: .8rem; }

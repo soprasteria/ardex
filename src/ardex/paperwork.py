@@ -19,8 +19,18 @@ from .errors import OfflineError
 from .inputs import canonical_json, read_bounded, reject_constant, unique_keys
 from .markings import label_summary
 from .paperwork_models import (
-    Accepted, Event, FILE_NAME, Limits, MAX_BYTES, MAX_HISTORY_BYTES, MAX_RECORDS, Scope, Session,
-    StoredSession, TERMINAL, instant,
+    FILE_NAME,
+    MAX_BYTES,
+    MAX_HISTORY_BYTES,
+    MAX_RECORDS,
+    TERMINAL,
+    Accepted,
+    Event,
+    Limits,
+    Scope,
+    Session,
+    StoredSession,
+    instant,
 )
 from .paths import local_path
 

@@ -133,3 +133,125 @@ test("formats UTC times and relative ages", () => {
   assert.equal(C.relative(ms, ms + 3 * 3600e3 + 5 * 60e3), "3h 5m ago");
   assert.equal(C.formatUtc(NaN), "Unknown time");
 });
+
+test("projections missing fields the console reads are rejected, not half-rendered", () => {
+  const cases = [
+    [(value) => { delete value.counts; }, /invalid-counts/],
+    [(value) => { value.counts.withheld = { "scope-mismatch": -1 }; }, /invalid-counts/],
+    [(value) => { delete value.inventory.areas; }, /invalid-inventory/],
+    [(value) => { value.campaign.modes = "training"; }, /invalid-campaign/],
+    [(value) => { delete value.campaign.sessions; }, /invalid-campaign/],
+    [(value) => { value.campaign.key = ""; }, /invalid-campaign/],
+    [(value) => { value.policy = null; }, /invalid-campaign/],
+    [(value) => { value.withheld = [{ path: "a" }]; }, /invalid-campaign/],
+    [(value) => { value.commits = [{ sha: "c".repeat(40) }]; }, /invalid-campaign/],
+  ];
+  for (const [mutate, code] of cases) {
+    const value = fixture();
+    mutate(value);
+    assert.throws(() => C.validate(value), code);
+  }
+});
+
+test("graph colours come from the shared brand tokens", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const G = require("../src/ardex/web/campaign-graph.js");
+  const css = fs.readFileSync(path.join(__dirname, "../src/ardex/web/brand.css"), "utf8");
+  const token = (name) => new RegExp(`${name}:\\s*(#[0-9A-Fa-f]{6})`).exec(css)[1].toUpperCase();
+  const expected = { purple: "--brand-purple", magenta: "--brand-magenta", red: "--brand-red", orange: "--brand-orange",
+    ink: "--brand-ink", grey: "--brand-grey-muted", greyDark: "--brand-grey-text", soft1: "--brand-soft-1",
+    soft2: "--brand-soft-2", soft3: "--brand-soft-3", soft4: "--brand-soft-4" };
+  for (const [key, name] of Object.entries(expected)) assert.equal(G.PALETTE[key].toUpperCase(), token(name), key);
+  assert.ok(Object.isFrozen(G.PALETTE));
+});
+
+test("column layout fills the width, keeps rows apart and reads in column order", () => {
+  const G = require("../src/ardex/web/campaign-graph.js");
+  const columns = [{ label: "A" }, { label: "B" }, { label: "C" }];
+  const nodes = [];
+  for (let i = 0; i < 30; i += 1) nodes.push({ id: `a${i}`, kind: "stix", label: `a${i}`, column: 0 });
+  for (let i = 0; i < 4; i += 1) nodes.push({ id: `b${i}`, kind: "dna", label: `b${i}`, column: 1 });
+  nodes.push({ id: "c0", kind: "detection", label: "c0", column: 2 });
+  const links = [{ source: "a29", target: "b0" }, { source: "b0", target: "c0" }];
+  const layout = G.columnLayout(nodes, links, { columnOf: (node) => node.column, columns, width: 1600, height: 600 });
+  const at = (id) => layout.positions.get(id);
+  assert.equal(layout.columns.length, 3);
+  assert.ok(at("a0").x < at("b0").x && at("b0").x < at("c0").x, "columns read left to right");
+  assert.ok(layout.columns[2].x + layout.columns[2].width >= 1600 - 40, "the layout spans the stage width");
+  // No two elements share a row slot: same sub-column rows are at least the minimum row height apart.
+  const points = [...layout.positions.values()];
+  for (let i = 0; i < points.length; i += 1) {
+    for (let j = i + 1; j < points.length; j += 1) {
+      if (Math.abs(points[i].x - points[j].x) < 1) assert.ok(Math.abs(points[i].y - points[j].y) >= 39.9, "rows overlap");
+    }
+  }
+  // The crowded column split into sub-columns because the width allowed it.
+  assert.ok(new Set(nodes.filter((node) => node.column === 0).map((node) => at(node.id).x)).size > 1);
+  // Barycenter ordering lifts the linked element of the crowded column towards its neighbours.
+  assert.ok(Math.abs(at("a29").y - at("b0").y) < 200);
+});
+
+test("a narrow stage grows taller instead of shrinking text", () => {
+  const G = require("../src/ardex/web/campaign-graph.js");
+  const nodes = Array.from({ length: 40 }, (_, i) => ({ id: `n${i}`, kind: "stix", label: `n${i}` }));
+  const layout = G.columnLayout(nodes, [], { columnOf: () => 0, columns: [{ label: "Only" }], width: 500, height: 300 });
+  assert.equal(new Set([...layout.positions.values()].map((point) => point.x)).size, 2); // only as many sub-columns as fit
+  assert.ok(layout.height > 300, "content height reports the space actually needed");
+  assert.equal(G.fitText("abcdefghijklmnop", 40, 5), "abcdefg…");
+});
+
+test("antigen confidence keeps ordinal levels, expires at the review deadline and never upgrades unknown", () => {
+  const ANTIGEN = "agents/response/antigens/gate/item.yaml";
+  const assessment = (id, level, deadline, asOf) => item(`processed/assessments/${id}.yaml`, "assessment", asOf, {
+    subject: { antigen_ref: ANTIGEN }, confidence: { level, scope: "effect if applied", basis: ["one observed instance"],
+      freshness: { as_of: asOf, review_deadline: deadline }, not_claimed: ["no percentage"] } }, { role: "risk-evaluation" });
+  const model = C.build(C.validate(projection([
+    item(ANTIGEN, "kill-chain-antigen", "2026-01-01T09:00:00.000Z", { name: "Gate", status: "developed" }, { role: "response" }),
+    assessment("a1", "high", "window end 2026-01-01T10:00:00Z", "2026-01-01T09:30:00.000Z"),
+    assessment("a2", "medium", "window end 2026-01-02T00:00:00Z", "2026-01-01T11:00:00.000Z"),
+  ])));
+  const antigen = model.byId.get(ANTIGEN);
+  const at = (cut, reference) => C.antigenConfidence(model, antigen, Date.parse(cut), Date.parse(reference));
+  assert.equal(at("2026-01-01T09:10:00Z", "2026-01-01T09:10:00Z").status, "pending");
+  assert.equal(at("2026-01-01T09:10:00Z", "2026-01-01T09:10:00Z").level, "unknown");
+  assert.deepEqual([at("2026-01-01T09:45:00Z", "2026-01-01T09:45:00Z").level, at("2026-01-01T09:45:00Z", "2026-01-01T09:45:00Z").status], ["high", "current"]);
+  // Past the deadline the current level is unknown; the assessed level stays visible as historical.
+  const stale = at("2026-01-01T10:30:00Z", "2026-01-01T10:30:00Z");
+  assert.deepEqual([stale.level, stale.status, stale.recorded], ["unknown", "stale", "high"]);
+  const latest = at("2026-01-01T12:00:00Z", "2026-01-01T12:00:00Z");
+  assert.deepEqual([latest.level, latest.history.length], ["medium", 1]);
+  const unreadable = C.build(C.validate(projection([model.byId.get(ANTIGEN), { ...assessment("a3", "low", "end of the window", "2026-01-01T09:30:00.000Z") }])));
+  assert.equal(C.antigenConfidence(unreadable, unreadable.byId.get(ANTIGEN), NaN, Date.now()).status, "unverifiable");
+  assert.equal(C.combinedConfidence(["medium", "high"]), "medium");
+  assert.equal(C.combinedConfidence(["medium", "unknown"]), "unknown");
+  assert.equal(C.CONFIDENCE_LEVELS.some((level) => /\d|%/.test(level)), false);
+});
+
+test("countermeasure chain links proposal, C2 decision, release and execution and keeps recorded gaps", () => {
+  const PROPOSAL = "actions/proposals/p1/proposal.yaml";
+  const RELEASE = "actions/releases/r1/release.yaml";
+  const model = C.build(C.validate(projection([
+    item(PROPOSAL, "proposal", "2026-01-01T09:00:00.000Z", { proposal_key: "P-1", title: "Gate intake", approval_status: "submitted",
+      requested_authority: "apply-separately-approved-defense" }, { role: "command-and-control" }),
+    item("agents/command-and-control/exchange/decision-p1.yaml", "c2-decision", "2026-01-01T09:10:00.000Z",
+      { decision: "endorse", proposal_ref: PROPOSAL }, { role: "command-and-control" }),
+    item(RELEASE, "release", "2026-01-01T09:20:00.000Z", { decision: "approved", proposal_key: "P-1",
+      protected_approval_service_gap: "no protected approval service" }, { role: "command-and-control" }),
+    item("actions/executions/e1/execution.yaml", "execution", "2026-01-01T09:30:00.000Z", { outcome: "success", release_ref: RELEASE,
+      independent_validation_gap: "no independent validator", protected_executor_gap: "no protected executor" }, { role: "response" }),
+    item("actions/proposals/p2/proposal.yaml", "proposal", "2026-01-01T09:40:00.000Z", { proposal_key: "P-2", title: "Other" }, { role: "command-and-control" }),
+  ])));
+  const [first, second] = C.countermeasures(model, model.items);
+  const step = (chain, key) => chain.steps.find((value) => value.key === key);
+  assert.equal(step(first, "c2").status, "endorse");
+  assert.equal(step(first, "release").status, "approved");
+  assert.deepEqual(step(first, "release").gaps, ["no protected approval service"]);
+  assert.equal(step(first, "execution").status, "success");
+  assert.equal(step(first, "validation").status, "gap recorded");
+  // Effect and retained function are never inferred from an approval or a successful execution.
+  assert.equal(step(first, "effect").status, "not recorded");
+  assert.equal(step(first, "function").status, "not recorded");
+  assert.deepEqual(second.steps.filter((value) => value.done).map((value) => value.key), ["proposed"]);
+  assert.equal(step(second, "release").status, "not recorded");
+});

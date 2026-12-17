@@ -70,7 +70,7 @@ Complete navigation map for ARDEX Version 0.1.
 | Threat intelligence provenance | [`docs/threat-intelligence.md`](threat-intelligence.md) |
 | Incident response coordination | [`docs/incident-response.md`](incident-response.md) |
 | Implementation roadmap | [`docs/roadmap.md`](roadmap.md) |
-| Architecture Decision Records (`0001`–`0018`) | [`docs/decisions/`](decisions/) |
+| Architecture Decision Records (`0001`–`0025`) | [`docs/decisions/`](decisions/) |
 
 ## Local Python utilities & web console
 

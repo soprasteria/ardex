@@ -3,7 +3,6 @@
 """Optional local-file checks: python -m tests.browser.check_mission."""
 
 import json
-import tempfile
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
@@ -66,6 +65,20 @@ class MissionBrowserChecks(unittest.TestCase):
         self.assertEqual(self.page.locator("[role=tab][aria-selected=true]").count(), 1)
         self.page.keyboard.press("Home")
         expect(self.page.locator("#tab-relationship")).to_have_attribute("aria-selected", "true")
+        nav = self.page.get_by_role("navigation", name="Interfaces")
+        expect(nav.get_by_role("link", name="Campaign view")).to_have_attribute("href", "index.html?view=campaign")
+        expect(nav.get_by_role("link")).to_have_text(["Campaign view", "Mission data", "Console"])
+        expect(nav.get_by_role("link", name="Mission data")).to_have_attribute("aria-current", "page")
+
+    def test_every_tab_control_meets_the_44_px_target(self):
+        self.load(self.snapshot)
+        expect(self.page.locator("#panel-relationship svg .node").first).to_be_visible()
+        for tab in self.page.locator("[role=tab]").all():
+            tab.click()
+            self.page.evaluate("document.querySelectorAll('details').forEach((node) => { node.open = true; })")
+            self.assertEqual(self.page.evaluate("""() => [...document.querySelectorAll('button, summary, select')]
+              .filter((node) => node.offsetParent !== null && node.getBoundingClientRect().height < 44)
+              .map((node) => `${node.tagName.toLowerCase()} ${Math.round(node.getBoundingClientRect().height)}px ${node.textContent.trim().slice(0, 40)}`)"""), [], tab.text_content())
 
     def test_timeline_inspector_and_flows(self):
         self.load(self.snapshot)
@@ -106,9 +119,12 @@ class MissionBrowserChecks(unittest.TestCase):
         self.page.locator("#panel-objects button", has_text="Open JSON").first.click()
         expect(self.page.locator("#panel-objects pre.raw")).to_contain_text('"spec_version"')
         self.page.locator("#filters > summary").click()
-        self.page.locator("#filter-tlp").select_option("TLP:CLEAR")
+        self.page.locator("#app-tlp").select_option("TLP:CLEAR")  # global ceiling (decision 0023)
         expect(self.page.locator("#filter-badge")).to_have_text("FILTERED")
+        self.assertIn("tlp=TLP%3ACLEAR", self.page.url)
         self.page.locator("#filter-reset").click()
+        expect(self.page.locator("#filter-badge")).to_have_text("FILTERED")  # reset keeps the global ceiling
+        self.page.locator("#app-tlp").select_option("")
         expect(self.page.locator("#filter-badge")).to_have_text("DEFAULTS")
         expect(self.page.locator("#filter-uncurated")).to_be_checked()
         self.assertEqual(self.page.evaluate(

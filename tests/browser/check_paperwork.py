@@ -12,9 +12,8 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 from ardex.errors import OfflineError
-from ardex.paperwork import Store, WEB_PAGE, dashboard_file, dashboard_script, scope_key
-from ardex.paperwork_models import Event, FILE_NAME, Limits, Session
-
+from ardex.paperwork import WEB_PAGE, Store, dashboard_file, dashboard_script, scope_key
+from ardex.paperwork_models import FILE_NAME, Event, Limits, Session
 
 EXAMPLES = Path(__file__).parents[2] / "examples/paperwork"
 

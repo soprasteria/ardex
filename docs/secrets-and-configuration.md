@@ -5,9 +5,12 @@ files, with the vault password stored separately.** All configuration, vaults,
 passwords, accounts, and permissions are strictly ARDEX-owned and independent
 of defended target systems or external projects.
 
-**Status: documentation, empty templates and an Ansible configuration file
-only.** No vault, password, provider identity, credential loader, broker or
-connector has been created. Selecting this file format/tool does not select
+**Status: documentation, empty templates and an Ansible configuration file,
+plus one narrow loader.** The ARDEX assistant
+([decision 0021](decisions/0021-browser-prompts-over-loopback.md)) decrypts model
+API keys from an operator-created vault with `ansible-vault view`
+(`src/ardex/credentials.py`). No other vault, password, provider identity,
+credential loader, broker or connector has been created. Selecting this file format/tool does not select
 Ansible as the agent runtime or authorize Terraform, deployment or live access.
 See [the design decision](decisions/0006-isolated-configuration-and-secrets.md).
 

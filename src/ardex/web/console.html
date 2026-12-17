@@ -1,0 +1,58 @@
+<!doctype html>
+<!-- Copyright © 2026, Sopra Steria, https://www.soprasteria.com
+     SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="en" data-brand-mode="light-corporate">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'none'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>ARDEX | Console</title>
+  <link rel="stylesheet" href="brand.css">
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="shell.css">
+  <link rel="stylesheet" href="campaign.css">
+  <link rel="stylesheet" href="console.css">
+  <script defer src="ardex-ui-core.js"></script>
+  <script defer src="shell.js"></script>
+  <script defer src="console-opencode.js"></script>
+  <script defer src="console.js"></script>
+</head>
+<body class="console-page">
+  <a class="skip-link" href="#as-input">Skip to the prompt</a>
+  <main id="main">
+    <div id="ardex-app-bar"></div>
+    <header class="page-header">
+      <div class="workspace-brand"><div><p class="eyebrow">ARDEX / console</p><h1>Ask ARDEX about a campaign.</h1></div></div>
+      <span id="as-status" class="chip as-status checking">CHECKING</span>
+    </header>
+    <noscript>JavaScript is required to use the console.</noscript>
+    <section class="panel as-panel" aria-labelledby="as-title">
+      <div class="section-heading">
+        <h2 id="as-title">Conversation</h2>
+        <div class="as-pickers">
+          <label class="cc-field" for="as-campaign">Campaign <select id="as-campaign"></select></label>
+          <label id="as-profile-field" class="cc-field" for="as-profile">Model <select id="as-profile"></select></label>
+          <label class="cc-field oc-only" for="oc-session" hidden>Session <select id="oc-session"></select></label>
+          <label class="cc-field oc-only" for="oc-model" hidden>Model <select id="oc-model"></select></label>
+          <label class="cc-field oc-only" for="oc-effort" hidden>Effort <select id="oc-effort"></select></label>
+          <button id="oc-new" class="oc-only" type="button" hidden>New session</button>
+        </div>
+      </div>
+      <p id="as-context" class="muted small"></p>
+      <p id="as-mode" class="as-mode"></p>
+      <p id="as-notice" class="as-notice"></p>
+      <section id="oc-approvals" class="oc-approvals" aria-label="Actions waiting for your approval" aria-live="assertive" hidden></section>
+      <ol id="as-log" class="as-log" role="log" aria-live="polite" aria-label="Console conversation"></ol>
+      <p id="as-error" class="warn-note" role="alert" hidden></p>
+      <div class="as-composer">
+        <label class="sr-only" for="as-input">Prompt</label>
+        <textarea id="as-input" rows="2" maxlength="8000" aria-describedby="as-help" placeholder="Ask about the selected campaign…"></textarea>
+        <button id="as-send" type="button" class="primary">Send</button>
+      </div>
+      <p id="as-help" class="muted small">Enter sends · Shift+Enter adds a line. Prompts and replies stay in the server's memory until <code>ardex ui</code> stops.</p>
+    </section>
+    <footer><p>02 | ARDEX / Console<span class="footer-note">Served on loopback by <code>ardex ui --assistant-config</code>. The assistant reads the selected campaign and sends what it reads to the chosen model provider. It cannot change data, run commands or approve actions.</span></p><div class="brand-signature"><img class="brand-logo" src="assets/sopra-steria-logo.svg" width="530" height="71" alt="Sopra Steria"></div></footer>
+  </main>
+</body>
+</html>

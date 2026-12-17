@@ -7,10 +7,10 @@
   const FILE_NAME = "ardex-mission.json";
   const SCHEMA_VERSION = "ardex.mission/1";
   const MAX_ITEMS = 2000;
-  const TLP_LABELS = Object.freeze(["TLP:CLEAR", "TLP:GREEN", "TLP:AMBER", "TLP:AMBER+STRICT", "TLP:RED"]);
-  const PAP_LABELS = Object.freeze(["PAP:CLEAR", "PAP:WHITE", "PAP:GREEN", "PAP:AMBER", "PAP:RED"]);
-  const ROLES = Object.freeze(["threat-intelligence", "investigation", "detection", "response",
-    "victim-profiler", "vulnerability-management", "command-and-control", "risk-evaluation", "deception"]);
+  const U = typeof module !== "undefined" && module.exports ? require("./ardex-ui-core.js") : root.ArdexUI;
+  const TLP_LABELS = U.TLP_LABELS;
+  const PAP_LABELS = U.PAP_LABELS;
+  const ROLES = U.ROLES; // canonical order, shared with the console
   const CONTEXT_KEYS = ["namespace_id", "threat_actor_key", "campaign_key", "attack_key", "campaign_id", "mode"];
   const RECORD_KINDS = new Set(["activity", "qualification", "evidence-review", "dna", "lifecycle", "alert",
     "correlation", "hunt", "hunt-result", "antigen-design", "transition", "defense-test", "curation",
@@ -29,15 +29,18 @@
   const NOT_DRAWN_REFS = new Set(["created_by_ref", "object_marking_refs"]);
   const VERDICTS = new Set(["legitimate", "suspicious", "compromised"]);
 
+  // Sopra Steria palette only (docs/visual-style.md). Types share colours; shape, legend and label carry the type.
+  const BRAND = Object.freeze({ purple: "#4D1D82", magenta: "#8B1D82", red: "#CF022B", orange: "#EF7D00",
+    ink: "#2A1449", greyText: "#595959", greyMuted: "#7F7F7F", soft1: "#C9B4DE" });
   const TYPE_COLORS = Object.freeze({
-    incident: "#183f57", campaign: "#096c76", note: "#6c73a8", "attack-pattern": "#b57318",
-    "observed-data": "#197959", "ipv4-addr": "#297faf", "ipv6-addr": "#297faf", "domain-name": "#925a8d",
-    tool: "#87634d", "threat-actor": "#5b2a6e", "intrusion-set": "#5b2a6e", identity: "#4f5b66",
-    indicator: "#a33f2f", sighting: "#2e6f8e", event: "#3d6b2e", impact: "#7a2f45", task: "#55606b",
-    infrastructure: "#33507a", "course-of-action": "#1f6f6a", grouping: "#6b5d32", "user-account": "#7c5a1e",
-    "network-traffic": "#3f6f99", malware: "#8b2d2d", report: "#495766", url: "#925a8d", "email-addr": "#925a8d",
+    incident: BRAND.red, campaign: BRAND.magenta, note: BRAND.greyText, "attack-pattern": BRAND.orange,
+    "observed-data": BRAND.purple, "ipv4-addr": BRAND.ink, "ipv6-addr": BRAND.ink, "domain-name": BRAND.magenta,
+    tool: BRAND.orange, "threat-actor": BRAND.red, "intrusion-set": BRAND.red, identity: BRAND.greyText,
+    indicator: BRAND.orange, sighting: BRAND.purple, event: BRAND.purple, impact: BRAND.red, task: BRAND.greyText,
+    infrastructure: BRAND.ink, "course-of-action": BRAND.purple, grouping: BRAND.greyMuted, "user-account": BRAND.magenta,
+    "network-traffic": BRAND.ink, malware: BRAND.red, report: BRAND.greyText, url: BRAND.magenta, "email-addr": BRAND.magenta,
   });
-  const DEFAULT_TYPE_COLOR = "#5f6b76";
+  const DEFAULT_TYPE_COLOR = BRAND.greyText;
   const RECT_TYPES = new Set(["incident", "campaign", "grouping", "report", "infrastructure"]);
 
   const IMPACT_WEIGHTS = Object.freeze({
@@ -46,9 +49,9 @@
     IN: { PDR: 25, PMD: 25, PDS: 50, PMS: 50, FDS: 100, FMS: 100, N: 0, U: null, "-": null },
     CF: { CL: 75, CT: 50, EL: 100, N: 0, SL: 25, U: null, "-": null },
   });
-  const IMPACT_STOPS = [[0, [0x27, 0x7a, 0x4d]], [25, [0xb5, 0x8a, 0x00]], [50, [0xe3, 0x76, 0x18]],
-    [75, [0xcb, 0x33, 0x4d]], [100, [0x77, 0x0e, 0x36]]];
-  const IMPACT_UNKNOWN = "#8795a0";
+  // Impact steps from the palette, low to high. A score takes the next step up, so impact is never understated.
+  const IMPACT_STOPS = Object.freeze([[0, BRAND.soft1], [25, BRAND.purple], [50, BRAND.magenta], [75, BRAND.orange], [100, BRAND.red]]);
+  const IMPACT_UNKNOWN = BRAND.greyMuted;
 
   function fail(code = "invalid-snapshot") {
     throw new Error(code);
@@ -217,25 +220,17 @@
     const scored = Object.values(weights).filter((weight) => weight !== null);
     return { vector, dims, weights, score: scored.length ? Math.max(...scored) : null };
   }
-  function hex(rgb) {
-    return "#" + rgb.map((c) => pad(Math.round(c).toString(16))).join("");
-  }
   function impactColor(score) {
     if (score === null || score === undefined || !Number.isFinite(score)) return IMPACT_UNKNOWN;
     const clamped = Math.max(0, Math.min(100, score));
-    for (let i = 1; i < IMPACT_STOPS.length; i += 1) {
-      const [high, to] = IMPACT_STOPS[i];
-      const [low, from] = IMPACT_STOPS[i - 1];
-      if (clamped <= high) {
-        const t = (clamped - low) / (high - low);
-        return hex(from.map((c, j) => c + (to[j] - c) * t));
-      }
-    }
-    return hex(IMPACT_STOPS[IMPACT_STOPS.length - 1][1]);
+    return (IMPACT_STOPS.find(([limit]) => clamped <= limit) || IMPACT_STOPS[IMPACT_STOPS.length - 1])[1];
   }
-  function dim(color, factor = 0.8) {
-    const value = color.replace("#", "");
-    return hex([0, 2, 4].map((i) => parseInt(value.slice(i, i + 2), 16) * factor));
+  // Past support fades with transparency of the same palette colour instead of inventing a darker one.
+  function dim(color, opacity = 0.5) {
+    const value = String(color).replace("#", "");
+    if (!/^[0-9a-fA-F]{6}$/.test(value)) return color;
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(value.slice(i, i + 2), 16));
+    return `rgba(${r}, ${g}, ${b}, ${opacity})`;
   }
   function typeColor(type) {
     return TYPE_COLORS[type] || DEFAULT_TYPE_COLOR;
@@ -715,7 +710,7 @@
 
   const api = {
     FILE_NAME, SCHEMA_VERSION, TLP_LABELS, PAP_LABELS, ROLES, SCO_TYPES, EVIDENCE_TYPES, RECT_TYPES,
-    IMPACT_UNKNOWN, validate, contextKey, verifyNext, parseTime, formatClock, formatUtc, parseImpact,
+    IMPACT_UNKNOWN, IMPACT_STOPS, validate, contextKey, verifyNext, parseTime, formatClock, formatUtc, parseImpact,
     impactColor, dim, typeColor, ratio, geometry, shortLabel, externalIds, embeddedRefs, build, state,
     windowSince, autoFollow, attackFlow, infrastructureFlow, forceLayout, stepValue, defaultFilters,
   };

@@ -21,7 +21,7 @@ def contrast_ratio(foreground, background):
         channels = [float(value) / 255 for value in re.findall(r"[\d.]+", colour)[:3]]
         linear = [value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
                   for value in channels]
-        return sum(value * weight for value, weight in zip(linear, (0.2126, 0.7152, 0.0722)))
+        return sum(value * weight for value, weight in zip(linear, (0.2126, 0.7152, 0.0722), strict=True))
 
     first, second = sorted((luminance(foreground), luminance(background)))
     return (second + 0.05) / (first + 0.05)
@@ -128,6 +128,34 @@ class DashboardBrowserChecks(unittest.TestCase):
                     self.page.set_viewport_size({"width": width, "height": 900})
                     self.assertTrue(self.page.evaluate(
                         "document.documentElement.scrollWidth <= window.innerWidth"), (path.name, width))
+
+    def test_every_page_has_the_application_bar_with_its_current_page(self):
+        # Decision 0023: three pages and three global selectors. Situation and paperwork views remain reachable
+        # (paperwork publications, `ardex paperwork` links) but are not pages of the bar.
+        for name, query, current in (("index.html", "?view=campaign", "Campaign view"), ("mission.html", "", "Mission data"),
+                                     ("console.html", "", "Console"), ("index.html", "?view=situation", None),
+                                     ("paperwork.html", "", None)):
+            with self.subTest(page=name, view=query):
+                self.page.goto((WEB_DIRECTORY / name).absolute().as_uri() + query)
+                bar = self.page.locator("#app-bar")
+                expect(bar).to_be_visible()
+                expect(bar.get_by_role("link")).to_have_text(["Campaign view", "Mission data", "Console"])
+                if current:
+                    expect(bar.locator("a[aria-current=page]")).to_have_text(current)
+                else:
+                    expect(bar.locator("a[aria-current=page]")).to_have_count(0)
+                for select in ("#app-tlp", "#app-pap", "#app-mode"):
+                    expect(bar.locator(select)).to_be_visible()
+                expect(bar.get_by_role("button", name="Go to…")).to_be_visible()
+
+    def test_every_page_control_meets_the_44_px_target(self):
+        for path in sorted(WEB_DIRECTORY.glob("*.html")):
+            with self.subTest(page=path.name):
+                self.page.goto(path.absolute().as_uri() + ("?view=situation" if path.name == "index.html" else ""))
+                self.page.evaluate("document.querySelectorAll('details').forEach((node) => { node.open = true; })")
+                self.assertEqual(self.page.evaluate("""() => [...document.querySelectorAll('button, summary, select')]
+              .filter((node) => node.offsetParent !== null && node.getBoundingClientRect().height < 44)
+              .map((node) => `${node.tagName.toLowerCase()} ${Math.round(node.getBoundingClientRect().height)}px ${node.textContent.trim().slice(0, 40)}`)"""), [])
 
     def test_official_logo_loads_locally_on_every_page_without_distortion(self):
         for path in sorted(WEB_DIRECTORY.glob("*.html")):
@@ -319,7 +347,9 @@ class DashboardBrowserChecks(unittest.TestCase):
                 workspace = self.page.locator(".graph-workspace").bounding_box()
                 self.assertLessEqual(workspace["x"], 12)
                 self.assertGreaterEqual(workspace["width"], width - 24)
-                self.assertGreaterEqual(workspace["height"], height - 440)
+                # 440 -> 480 px budget: the connection and unplaced-times headers are now 44 px targets
+                # (Sopra Steria visual standard); the graph canvas keeps at least half the workspace.
+                self.assertGreaterEqual(workspace["height"], height - 480)
                 timeline = self.page.locator(".timeline-panel").bounding_box()
                 self.assertGreaterEqual(timeline["y"] + timeline["height"], height - 16)
                 self.assertLessEqual(timeline["y"] + timeline["height"], height)

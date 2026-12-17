@@ -5,6 +5,7 @@
 
   const C = window.ArdexCampaign;
   const G = window.ArdexCampaignGraph;
+  const Shell = window.ArdexShell || null; // Global TLP/PAP ceilings and running mode (decision 0023).
   const byId = (id) => document.getElementById(id);
   const params = new URLSearchParams(window.location.search);
   // Served by `ardex ui` (loopback HTTP): read the live JSON API. Opened as a file: read published envelopes.
@@ -13,9 +14,9 @@
   const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const TABS = [
-    ["overview", "Live overview"], ["graph", "Relationship graph"], ["dna", "Attack Path DNA"],
-    ["timeline", "Timeline"], ["detection", "Detection & alerts"], ["defense", "Defense lifecycle"],
-    ["findings", "Findings"], ["evidence", "Evidence"], ["report", "Mission report"], ["provenance", "Data & provenance"],
+    ["overview", "Overview"], ["roles", "Roles"], ["graph", "Relationship graph"], ["dna", "Attack Path DNA"], ["mitre", "MITRE"],
+    ["timeline", "Timeline"], ["detection", "Detection"], ["defense", "Defense"], ["findings", "Findings"],
+    ["evidence", "Evidence"], ["report", "Report"], ["provenance", "Provenance"],
   ];
   const FEED_GROUPS = {
     all: null,
@@ -39,6 +40,23 @@
     activity: { label: "Agent activity events", kinds: ["activity"], on: false },
   };
   const SEVERITY_ORDER = ["critical", "high", "medium", "low", "standing", "info"];
+  // Relationship-graph columns, read left to right: what was observed, how we understood it, what we built,
+  // what was decided and executed, and the signals that fired. Placement is presentation, not causality.
+  const GRAPH_COLUMNS = [
+    { key: "stix", label: "STIX knowledge" },
+    { key: "dna", label: "Attack Path DNA" },
+    { key: "findings", label: "Findings & hunts" },
+    { key: "defense", label: "Defenses" },
+    { key: "decisions", label: "Decisions & execution" },
+    { key: "signals", label: "Signals & evidence" },
+  ];
+  const COLUMN_OF_KIND = {
+    stix: 0, "stix-curation": 2, dna: 1, "dna-node": 1, qualification: 2, "evidence-review": 2, hunt: 2, "hunt-result": 2,
+    assessment: 2, "processed-record": 2, detection: 3, "posture-item": 3, "kill-chain-antigen": 3, "security-kit": 3,
+    "antigen-design": 3, proposal: 4, "c2-decision": 4, release: 4, execution: 4, "alert-group": 5, "evidence-group": 5, activity: 5,
+  };
+  const graphColumnOf = (node) => (node.kind === "stix" && node.stixType === "course-of-action" ? 3 : COLUMN_OF_KIND[node.kind] ?? 2);
+  const GRAPH_LAYOUTS = ["columns", "force"];
 
   const state = {
     index: null, entries: [], branch: null, model: null, projection: null, sha: null, source: null,
@@ -48,39 +66,24 @@
     layers: new Set(Object.entries(GRAPH_LAYERS).filter(([, layer]) => layer.on).map(([key]) => key)),
     alertFilter: { severity: "", detection: "", cycle: "" }, evidenceSource: "", docPath: null,
     graph: null, lanes: null, lastIndexError: null, history: [], kpiValues: new Map(), pollTimer: null,
-    inspectorOpen: true,
+    inspectorOpen: true, projectionError: null, loadToken: 0,
+    graphLayout: GRAPH_LAYOUTS.includes(params.get("layout")) ? params.get("layout") : "columns",
+    pendingItem: params.get("item") || null, // decision 0019: display state only, never authority
     // The operator's explicit view choice; polling never overrides "situation".
     userView: params.get("view") === "situation" || params.get("profile") === "offline" ? "situation" : params.get("view"),
   };
 
-  // ---------- DOM helpers ----------
-  function h(tag, attrs, ...children) {
-    const node = document.createElement(tag);
-    if (attrs) {
-      Object.entries(attrs).forEach(([key, value]) => {
-        if (value === undefined || value === null || value === false) return;
-        if (key === "class") node.className = value;
-        else if (key === "text") node.textContent = value;
-        else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
-        else if (key === "dataset") Object.assign(node.dataset, value);
-        else node.setAttribute(key, value === true ? "" : String(value));
-      });
-    }
-    children.flat().forEach((child) => {
-      if (child === null || child === undefined || child === false) return;
-      node.append(child instanceof Node ? child : document.createTextNode(String(child)));
-    });
-    return node;
-  }
-  function put(node, ...children) {
-    node.replaceChildren(...children.flat().filter((child) => child !== null && child !== undefined && child !== false));
-    return node;
-  }
+  // ---------- DOM helpers (shared: ardex-ui-core.js) ----------
+  const { h, put, slug, truncate, shortPath, more } = window.ArdexUI;
   const chip = (label, cls = "") => h("span", { class: `chip ${cls}`.trim(), text: label });
-  const slug = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
   const kindLabel = (kind) => C.KIND_LABELS[kind] || kind;
   const roleLabel = (role) => C.ROLE_LABELS[role] || role || "unattributed";
   const tlpClass = (tlp) => `tlp-${slug(tlp.replace("TLP:", ""))}`;
+  function moreList(cls, items, options) {
+    const list = h("ul", { class: cls });
+    more(list, items, options);
+    return list;
+  }
   function handlingChips(handling, basis) {
     return h("span", { class: "handling" },
       chip(handling.tlp, `tlp ${tlpClass(handling.tlp)}`), chip(handling.pap, "pap"),
@@ -94,42 +97,40 @@
     return h("time", { class: cls, datetime: Number.isFinite(ms) ? new Date(ms).toISOString() : null,
       dataset: Number.isFinite(ms) ? { rel: String(ms) } : {}, text: C.relative(ms, Date.now()) });
   }
-  function truncate(value, max) {
-    const text = String(value || "").replace(/\s+/g, " ").trim();
-    return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+  // View state in the address (decision 0019). The standalone report never writes to its address.
+  function setParam(key, value) {
+    if (state.source === "report") return;
+    try {
+      const url = new URL(window.location.href);
+      if (value === null || value === undefined || value === "") url.searchParams.delete(key); else url.searchParams.set(key, value);
+      if (url.href !== window.location.href) window.history.replaceState(null, "", url);
+    } catch (error) { /* opaque file origin: keep the state in the page only */ }
   }
 
   // ---------- Loading ----------
-  let request = 0;
-  function readScript(name) {
-    return new Promise((resolve, reject) => {
-      const script = document.createElement("script");
-      const url = new URL(`published/${name}`, document.baseURI);
-      url.searchParams.set("read", `${Date.now()}-${++request}`);
-      script.src = url.href;
-      let data;
-      let received = false;
-      script.addEventListener("ardex-publication", (event) => { if (!received) { received = true; data = event.detail; } });
-      script.onload = () => { script.remove(); received ? resolve(data) : reject(new Error("invalid-publication")); };
-      script.onerror = () => { script.remove(); reject(new Error("publication-unavailable")); };
-      document.head.append(script);
-    });
-  }
+  // Published envelopes next to the page (file mode); shared reader in ardex-ui-core.js.
+  const readScript = (name) => window.ArdexUI.readPublication(name);
 
-  async function readJson(path) {
-    let response;
+  const READ_TIMEOUT_MS = 10000;
+  async function readJson(path, controller = new AbortController()) {
+    const timer = setTimeout(() => controller.abort("timeout"), READ_TIMEOUT_MS);
     try {
-      response = await fetch(path, { cache: "no-store", credentials: "same-origin", headers: { Accept: "application/json" } });
+      const response = await fetch(path, { cache: "no-store", credentials: "same-origin", headers: { Accept: "application/json" }, signal: controller.signal });
+      if (response.status === 404) throw new Error("publication-unavailable");
+      if (!response.ok) throw new Error(`server-http-${response.status}`);
+      return await response.json();
     } catch (error) {
+      if (controller.signal.aborted) throw new Error(controller.signal.reason === "timeout" ? "server-timeout" : "read-cancelled");
+      if (error instanceof SyntaxError) throw new Error("invalid-json");
+      if (/^(publication-unavailable|server-http-\d{3})$/.test(error.message)) throw error;
       throw new Error("server-unreachable");
+    } finally {
+      clearTimeout(timer);
     }
-    if (response.status === 404) throw new Error("publication-unavailable");
-    if (!response.ok) throw new Error(`server-http-${response.status}`);
-    return response.json();
   }
   const readIndex = () => (SERVED ? readJson("api/campaigns") : readScript("campaigns.js"));
-  const readProjection = (entry) => (SERVED
-    ? readJson(`api/campaign?branch=${encodeURIComponent(entry.branch)}`) : readScript(entry.file));
+  const readProjection = (entry, controller) => (SERVED
+    ? readJson(`api/campaign?branch=${encodeURIComponent(entry.branch)}`, controller) : readScript(entry.file));
 
   function clearModel() {
     state.model = null;
@@ -138,43 +139,88 @@
     state.selected = null;
   }
 
+  // A fetch that never reached the server is a lost connection; any other failure is a read error from a live server.
+  const unreachable = (code) => code === "server-unreachable" || code === "server-timeout";
+  const currentEntry = () => state.entries.find((entry) => entry.branch === state.branch) || null;
+
+  // At most one read/render cycle is active. A poll requested meanwhile (timer, tab resume, branch switch) runs once afterwards.
+  let polling = false;
+  let pollQueued = false;
   async function poll() {
     if (state.source === "file" || state.source === "report") return;
+    if (polling) { pollQueued = true; return; }
+    polling = true;
     try {
-      const index = C.validateIndex(await readIndex());
-      state.index = index;
-      state.lastIndexError = null;
-      state.entries = index.campaigns;
-      renderCampaignPicker();
-      if (!state.branch || !state.entries.some((entry) => entry.branch === state.branch)) {
-        const preferred = params.get("campaign");
-        const pick = state.entries.find((entry) => entry.branch === preferred) ||
-          state.entries.find((entry) => entry.status === "data") || state.entries[0];
-        state.branch = pick ? pick.branch : null;
-        if (pick) byId("cc-campaign").value = pick.branch;
-      }
-      const entry = state.entries.find((value) => value.branch === state.branch);
-      if (entry && entry.sha256 && entry.sha256 !== state.sha) await loadCampaign(entry);
-      else if (entry && !entry.sha256) { clearModel(); showEmpty(entry.status === "pending" ? "pending" : "error", entry); }
-      else if (!entry) { clearModel(); showEmpty("waiting"); }
-      if (state.userView !== "situation") showConsole(true);
+      await pollOnce();
+    } finally {
+      polling = false;
+      if (pollQueued) { pollQueued = false; poll(); }
+    }
+  }
+
+  async function pollOnce() {
+    let index;
+    try {
+      index = C.validateIndex(await readIndex());
     } catch (error) {
       state.lastIndexError = error.message;
       if (!state.model) {
-        if (SERVED) { if (state.userView !== "situation") showConsole(true); showEmpty("disconnected"); }
+        if (SERVED) { if (state.userView !== "situation") showConsole(true); showEmpty(unreachable(error.message) ? "disconnected" : "read-error"); }
         else if (state.userView === "campaign") { showConsole(true); showEmpty("unpublished"); }
         else showConsole(false);
       }
+      renderLive();
+      return;
     }
+    state.index = index;
+    state.lastIndexError = null;
+    if (Shell && index.server) Shell.limitTlp(index.server.max_tlp);
+    state.entries = index.campaigns;
+    renderCampaignPicker();
+    if (!state.branch || !state.entries.some((entry) => entry.branch === state.branch)) {
+      const preferred = params.get("campaign");
+      const pick = state.entries.find((entry) => entry.branch === preferred) ||
+        state.entries.find((entry) => entry.status === "data") || state.entries[0];
+      state.branch = pick ? pick.branch : null;
+      if (pick) byId("cc-campaign").value = pick.branch;
+    }
+    const entry = currentEntry();
+    if (entry && entry.sha256 && entry.sha256 !== state.sha) await loadCampaign(entry);
+    else if (entry && !entry.sha256) { clearModel(); state.projectionError = null; showEmpty(entry.status === "pending" ? "pending" : "error", entry); }
+    else if (!entry) { clearModel(); state.projectionError = null; showEmpty("waiting"); }
+    if (state.userView !== "situation") showConsole(true);
     renderLive();
   }
 
   async function loadCampaign(entry) {
-    const value = await readProjection(entry);
-    const projection = C.validate(value);
+    const token = ++state.loadToken;
+    const branch = entry.branch;
+    // A response is dropped when another branch was selected or a newer read started while it was in flight.
+    const superseded = () => token !== state.loadToken || state.branch !== branch;
+    const controller = new AbortController();
+    state.abortLoad = () => controller.abort("superseded");
+    let projection;
+    try {
+      projection = C.validate(await readProjection(entry, controller));
+      requireBranch(projection, branch);
+    } catch (error) {
+      if (superseded()) return;
+      state.projectionError = { branch, code: error.message };
+      if (!state.model || state.model.campaign.branch !== branch) {
+        clearModel();
+        showEmpty(unreachable(error.message) ? "disconnected" : "read-error", { branch, error: error.message });
+      }
+      return;
+    }
+    if (superseded()) return;
+    state.projectionError = null;
     state.sha = entry.sha256;
     state.source = "publication";
     apply(projection);
+  }
+
+  function requireBranch(projection, branch) {
+    if (projection.campaign.branch !== branch) throw new Error("campaign-branch-mismatch");
   }
 
   function apply(projection) {
@@ -195,27 +241,38 @@
     }
     if (state.following) state.stepIndex = null;
     renderAll();
+    if (!previous) openPendingItem();
+  }
+
+  // An `item` from the address opens only if this projection holds it and the filters show it; otherwise it is reported.
+  function openPendingItem() {
+    const id = state.pendingItem;
+    state.pendingItem = null;
+    if (!id || !state.model) return;
+    const item = state.model.byId.get(id);
+    if (item && C.matches(item, state.filters, null)) { select(id); return; }
+    setParam("item", null);
+    notice(`The record in the address (${truncate(id, 120)}) is ${item ? "hidden by the current filters" : "not in this projection"}; nothing is inspected.`);
+  }
+  function notice(text) {
+    const box = h("div", { class: "toast", role: "status" }, h("span", { text }),
+      h("button", { type: "button", text: "Dismiss", onclick: () => box.remove() }));
+    byId("cc-toasts").append(box);
+    setTimeout(() => box.remove(), 12000);
   }
 
   function showConsole(campaign) {
     byId("campaign-console").hidden = !campaign;
     if (byId("situation-root")) byId("situation-root").hidden = campaign;
     document.body.classList.toggle("campaign-active", campaign);
-    if (state.source !== "report") document.title = campaign ? "ARDEX | Campaign console" : "ARDEX | Read-only situation dashboard";
+    if (state.source !== "report") document.title = campaign ? "ARDEX | Campaign view" : "ARDEX | Read-only situation dashboard";
     document.querySelectorAll("[data-view-link]").forEach((link) => {
       if ((link.dataset.viewLink === "campaign") === campaign) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     });
   }
 
-  const ERROR_HINTS = {
-    "campaign-ref-not-found": "The branch does not exist yet. It is picked up automatically once it is created.",
-    "campaign-policy-missing": "The policy branch has no ardex-data.json. Check --policy-branch.",
-    "campaign-mode-not-synthetic": "The branch contains operation-mode records; this interface refuses them.",
-    "campaign-git-failed": "Git could not read the repository. Check that Git is installed and the checkout is intact.",
-    "git-not-found": "Git is not installed or not on PATH. Install Git, then restart `ardex ui`.",
-    "campaign-repository-missing": "The selected folder is not the top of a Git checkout.",
-  };
+  const ERROR_HINTS = C.ERROR_HINTS;
 
   function emptyContent(title, text, command, note) {
     byId("cc-empty").hidden = false;
@@ -246,12 +303,16 @@
     } else if (kind === "error") {
       emptyContent(`Campaign ${entry.branch} could not be projected`,
         `Exporter error: ${entry.error || "unknown"}. ${ERROR_HINTS[entry.error] || "No previous data is presented as current."} ${SERVED ? auto : ""}`.trim(), null);
+    } else if (kind === "read-error") {
+      const code = entry ? entry.error : state.lastIndexError;
+      emptyContent(entry ? `Campaign ${entry.branch} could not be read` : "The campaign feed could not be read",
+        `${SERVED ? "The local ARDEX web interface answered, but its" : "The published"} ${entry ? "projection" : "index"} was rejected (${code || "unknown"}). ${ERROR_HINTS[code] || "Nothing is displayed from an unvalidated response."} ${SERVED ? auto : ""}`.trim(), null, "");
     } else if (kind === "waiting") {
       const status = repository ? repository.status : null;
       const variable = (server && server.environment_variable) || "ARDEX_DATA_REPO";
       if (status === "missing") {
         emptyContent("Waiting for an ardex-data repository",
-          `No ardex-data checkout was found (looked for: ${(repository.candidates || []).join(", ") || "ardex-data"}). Clone or create it next to the ardex checkout, or point the interface at it. ${auto}`,
+          `No ardex-data checkout was found (looked for: ${(repository.candidates || []).map(shortPath).join(", ") || "ardex-data"}). Clone or create it next to the ardex checkout, or point the interface at it. ${auto}`,
           `uv run ardex ui --data-repo <path-to-ardex-data>      # or set ${variable}`, "");
       } else if (status === "error") {
         emptyContent("The ardex-data repository could not be read",
@@ -408,6 +469,10 @@
       ctx("Observed span", span, Number.isFinite(model.start) ? `${C.formatUtc(model.start)} → ${C.formatUtc(model.end)}` : null),
       ctx("Policy", `${projection.policy.schema_version || "missing"} @ ${projection.policy.ref ? projection.policy.ref.replace("refs/heads/", "") : "?"}`,
         `Branch policy copy: ${projection.policy.branch_copy}`),
+      (() => { const summary = confidenceSummary(); return summary ? ctx("Antigen confidence", summary.value, summary.title) : null; })(),
+      ctx("Reference timezone", "not recorded", "No campaign reference timezone is recorded in this projection. Times are shown in UTC; original source times stay in the inspector."),
+      ctx("Time policy", "not recorded", "No time-policy revision is recorded in this projection."),
+      ctx("Coordination", "standalone", "Shared/disconnected status, continuity readiness and conflicts are not implemented."),
       ctx("Records shown", String(projection.items.length),
         `${Object.values(projection.counts.withheld).reduce((a, b) => a + b, 0)} withheld · ${Object.values(projection.counts.unreadable).reduce((a, b) => a + b, 0)} unreadable`));
   }
@@ -444,19 +509,38 @@
         const checkout = followsCheckout() && state.index.server.checkout ? state.index.server.checkout.branch : null;
         text = `${checkout ? `Showing branch ${checkout}, checked out in ardex-data, and following checkouts and commits live` : "Following ardex-data live"}: last checked ${C.relative(C.parseTime(state.index.checked_at), Date.now())} (every ${interval}s). Live means new commits appear here, not that sensors or agents are healthy.`;
       }
+      // A failed rebuild or read keeps the last valid generation on screen; it must never be labelled current.
+      const entry = currentEntry();
+      const shown = state.model && state.model.campaign.branch === state.branch ? state.model.campaign.commit.sha.slice(0, 10) : null;
+      if (shown && entry && entry.error && entry.sha256) {
+        label = "REBUILD ERROR"; cls = "stale";
+        text = `The latest state of ${entry.branch} could not be projected (${entry.error}). ${ERROR_HINTS[entry.error] || ""} ` +
+          `Showing the last valid generation, commit ${shown}; it is not current. It is rebuilt when the branch or the policy branch gets a new commit.`.trim();
+      } else if (shown && state.projectionError && state.projectionError.branch === state.branch) {
+        label = "READ ERROR"; cls = "stale";
+        text = `The newest projection of ${state.branch} could not be read or validated (${state.projectionError.code}). ` +
+          `Showing the last valid generation, commit ${shown}; it is not current. Retrying automatically.`;
+      }
       if (state.lastIndexError) {
-        label = SERVED ? "DISCONNECTED" : "READ ERROR"; cls = "stale";
-        text = SERVED ? `The local ARDEX web interface is not answering (${state.lastIndexError}); showing the last valid generation and reconnecting automatically.`
+        const lost = unreachable(state.lastIndexError);
+        label = SERVED && lost ? "DISCONNECTED" : "READ ERROR"; cls = "stale";
+        text = SERVED && lost ? `The local ARDEX web interface is not answering (${state.lastIndexError}); showing the last valid generation and reconnecting automatically.`
           : `Last read failed (${state.lastIndexError}); showing the last valid generation.`;
       }
     } else if (state.lastIndexError) {
-      if (SERVED) { label = "DISCONNECTED"; cls = "stale"; text = `The local ARDEX web interface is not answering (${state.lastIndexError}). Reconnecting automatically.`; }
+      if (SERVED && unreachable(state.lastIndexError)) { label = "DISCONNECTED"; cls = "stale"; text = `The local ARDEX web interface is not answering (${state.lastIndexError}). Reconnecting automatically.`; }
+      else if (SERVED) { label = "READ ERROR"; cls = "stale"; text = `The local ARDEX web interface answered with an unusable index (${state.lastIndexError}). Retrying automatically.`; }
       else { label = "NOT PUBLISHED"; cls = "stale"; text = "No campaign publication found next to this page. Start `ardex ui` for the live interface."; }
     }
     if (state.model && !state.following && state.source !== "report") { label += " · PAUSED"; }
     pill.textContent = label;
     pill.className = `live-pill ${cls}${state.following ? "" : " paused"}`;
     detail.textContent = text;
+    // The detail line is redrawn every second (relative times), so screen readers hear only connection-state changes.
+    if (label !== state.announcedLabel) {
+      state.announcedLabel = label;
+      byId("cc-announcer").textContent = `Feed status ${label}. ${text}`;
+    }
     byId("cc-follow").textContent = state.following ? "Pause at cursor" : "Follow live";
     byId("cc-follow").setAttribute("aria-pressed", String(!state.following));
   }
@@ -515,7 +599,7 @@
     const root = byId("cc-kpis");
     if (root.children.length !== kpis.length) {
       put(root, ...kpis.map(([id, label, , , tab]) => h("button", { type: "button", class: "kpi", id: `kpi-${id}`,
-        onclick: () => selectTab(tab) }, h("span", { class: "kpi-label", text: label }), h("strong", { id: `kpi-${id}-value`, text: "0" }),
+        onclick: () => selectTab(tab, { fromUser: true }) }, h("span", { class: "kpi-label", text: label }), h("strong", { id: `kpi-${id}-value`, text: "0" }),
       h("small", { id: `kpi-${id}-note` }))));
     }
     kpis.forEach(([id, , value, note]) => {
@@ -565,8 +649,9 @@
     put(hist, svg);
   }
 
-  function selectTab(tab) {
+  function selectTab(tab, { fromUser = false } = {}) {
     state.tab = tab;
+    setParam("tab", tab);
     document.querySelectorAll(".cc-tabs [role=tab]").forEach((button) => {
       const active = button.dataset.tab === tab;
       button.setAttribute("aria-selected", String(active));
@@ -574,110 +659,18 @@
     });
     document.querySelectorAll(".cc-panel").forEach((panel) => { panel.hidden = panel.id !== `cc-panel-${tab}`; });
     renderTab();
+    if (tab === "graph" && fromUser) {
+      const panel = byId("cc-panel-graph");
+      if (panel.getBoundingClientRect().top > stickyTop() + 8) panel.scrollIntoView({ block: "start", behavior: reduced ? "auto" : "smooth" });
+    }
   }
 
   function renderTab() {
     if (!state.model) return;
     const renderers = { overview: renderOverview, graph: renderGraph, dna: renderDna, timeline: renderTimeline,
-      detection: renderDetection, defense: renderDefense, findings: renderFindings, evidence: renderEvidence,
-      report: renderReport, provenance: renderProvenance };
+      detection: renderDetection, defense: renderDefense, findings: () => { renderFindings(); renderCoverage(); }, evidence: renderEvidence, roles: renderRoles,
+      report: renderReport, provenance: renderProvenance, mitre: renderMitre };
     (renderers[state.tab] || renderOverview)();
-  }
-
-  // ---------- Overview ----------
-  function renderOverview() {
-    const items = visibleItems();
-    const cut = cursor();
-    renderRoster(items, cut);
-    renderFeed(items, cut);
-    renderPipeline(cut);
-    renderQuestions(items, cut);
-    renderCycles(items);
-  }
-
-  function renderRoster(items, cut) {
-    const model = state.model;
-    const list = byId("cc-roster");
-    put(list, ...C.ROLES.map((role) => {
-      const activity = items.filter((item) => item.role === role && item.kind === "activity");
-      const produced = items.filter((item) => item.role === role && item.kind !== "activity" && !item.derived);
-      const last = activity[activity.length - 1] || null;
-      const spark = G.sparkline(C.histogram(model.roles.get(role).activity.filter((item) => !Number.isFinite(cut) || item.t <= cut).map((item) => item.t),
-        model.start, model.end, 36), { width: 108, height: 22, label: `${roleLabel(role)} activity over the campaign` });
-      const active = state.filters.roles.includes(role);
-      const fresh = last && isFresh(last.id);
-      return h("li", { class: `agent${last ? "" : " silent"}${active ? " active" : ""}${fresh ? " fresh" : ""}` },
-        h("button", { type: "button", class: "agent-button", "aria-pressed": String(active),
-          title: active ? "Remove role filter" : "Filter every view to this role",
-          onclick: () => { toggleRole(role); } },
-        h("span", { class: `agent-mark role-${role}`, text: roleLabel(role).slice(0, 2).toUpperCase(), "aria-hidden": "true" }),
-        h("span", { class: "agent-text" },
-          h("strong", { text: roleLabel(role) }),
-          h("small", { text: last ? `${activity.length} actions · ${produced.length} records` : produced.length ? `${produced.length} records · no activity events` : "No recorded output" }),
-          last ? h("span", { class: `agent-last action-${last.body.action}` }, chip(String(last.body.action || "action"), `status action-${last.body.action}`), " ", truncate(last.summary || last.title, 90)) : null,
-          h("span", { class: "agent-spark" }, spark, last ? h("small", { text: `last ${C.formatClock(last.t)}Z` }) : null))),
-        last ? h("button", { type: "button", class: "link-button agent-inspect", text: "Inspect latest", onclick: () => select(last.id) }) : null);
-    }));
-  }
-
-  function feedEntries(items) {
-    const group = FEED_GROUPS[state.feedGroup];
-    const cut = cursor();
-    let entries = items.filter((item) => Number.isFinite(item.t) && !item.derived && (!group || group.includes(item.kind)) &&
-      item.kind !== "evidence-manifest" && item.kind !== "stix" && item.kind !== "timeline");
-    if (!group || group.includes("commit")) {
-      const commits = state.model.commits.filter((commit) => Number.isFinite(commit.t) && (!Number.isFinite(cut) || commit.t <= cut) &&
-        (!state.filters.search || commit.subject.toLowerCase().includes(state.filters.search.toLowerCase())))
-        .map((commit) => ({ id: `commit:${commit.sha}`, kind: "commit", t: commit.t, title: truncate(commit.subject, 160),
-          summary: commit.sha.slice(0, 10), role: null, commit }));
-      if (!state.filters.roles.length && !state.filters.kinds.length) entries = entries.concat(commits);
-    }
-    return entries.sort((a, b) => b.t - a.t);
-  }
-
-  function renderFeed(items) {
-    const chips = byId("cc-feed-groups");
-    if (!chips.children.length) {
-      put(chips, ...Object.keys(FEED_GROUPS).map((key) => h("button", { type: "button", class: "chip-button",
-        dataset: { group: key }, text: FEED_LABELS[key], onclick: () => { state.feedGroup = key; renderOverview(); } })));
-    }
-    chips.querySelectorAll("button").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.group === state.feedGroup)));
-    const entries = feedEntries(items);
-    byId("cc-feed-count").textContent = `${entries.length} entries`;
-    const list = byId("cc-feed");
-    put(list, ...entries.slice(0, 80).map((entry) => h("li", {
-      class: `feed-item kind-${entry.kind}${isFresh(entry.id) ? " fresh" : ""}${entry.id === state.selected ? " selected" : ""}${entry.kind === "alert" ? ` sev-${slug(entry.body.severity)}` : ""}`,
-    }, h("button", { type: "button", class: "feed-button", onclick: () => select(entry.id) },
-      h("span", { class: "feed-time" }, h("strong", { text: C.formatClock(entry.t) }), h("small", { text: C.formatDate(entry.t) })),
-      h("span", { class: `feed-dot kind-${entry.kind}`, "aria-hidden": "true" }),
-      h("span", { class: "feed-body" },
-        h("span", { class: "feed-meta" }, chip(kindLabel(entry.kind), `kind kind-${entry.kind}`), entry.role ? chip(roleLabel(entry.role), "role") : null,
-          entry.status && entry.kind !== "activity" ? chip(entry.status, `status status-${slug(entry.status)}`) : null,
-          entry.kind === "activity" && entry.body.action ? chip(entry.body.action, `status action-${entry.body.action}`) : null),
-        h("strong", { class: "feed-title", text: entry.kind === "alert" || entry.kind === "transition" ? C.itemLabel(entry) : truncate(entry.title, entry.kind === "commit" ? 130 : 160) }),
-        entry.summary && entry.kind !== "commit" ? h("span", { class: "feed-summary", text: truncate(entry.summary, 240) }) : null)))));
-    if (entries.length > 80) list.append(h("li", { class: "feed-more muted", text: `${entries.length - 80} older entries — scrub the timeline or filter to see them.` }));
-    if (!entries.length) list.append(h("li", { class: "empty-row", text: "Nothing at the cursor with the current filters. Empty is not evidence of no activity." }));
-  }
-
-  function renderPipeline(cut) {
-    const root = byId("cc-pipeline");
-    put(root, ...C.LIFECYCLE.map((kind) => {
-      const list = state.model.lifecycle.filter((item) => item.kind === kind && C.matches(item, { ...state.filters, search: "" }, null));
-      const counts = Object.fromEntries(C.STAGES.map((stage) => [stage, 0]));
-      list.forEach((item) => {
-        const status = C.statusAt(state.model, item, cut);
-        if (C.existsAt(state.model, item, cut)) counts[status] = (counts[status] || 0) + 1;
-      });
-      const total = Object.values(counts).reduce((a, b) => a + b, 0);
-      return h("div", { class: "pipe-row" }, h("span", { class: "pipe-label", text: `${kindLabel(kind)} (${total})` }),
-        h("span", { class: "pipe-track" }, ...C.STAGES.map((stage) => {
-          const value = counts[stage] || 0;
-          const seg = h("span", { class: `pipe-seg stage-${stage}${value ? "" : " zero"}`, title: `${stage}: ${value}`, text: value ? `${stage} ${value}` : "" });
-          seg.style.setProperty("flex-grow", String(value || 0.0001));
-          return seg;
-        })));
-    }));
   }
 
   function latestQualifications(items) {
@@ -691,516 +684,20 @@
     return bySubject;
   }
 
-  function renderQuestions(items, cut) {
-    const root = byId("cc-questions");
-    const questions = [];
-    latestQualifications(items).forEach((item) => {
-      (item.body.open_questions || []).forEach((question) => questions.push({ item, question }));
-    });
-    put(root, ...(questions.length ? questions.slice(0, 12).map(({ item, question }) => {
-      const due = C.parseTime(question.due_at);
-      const overdue = Number.isFinite(due) && Number.isFinite(cut) && due < cut;
-      return h("li", { class: overdue ? "overdue" : "" }, h("button", { type: "button", class: "link-button", text: truncate(question.question, 140), onclick: () => select(item.id) }),
-        h("small", { text: `${question.owner_role ? `${roleLabel(question.owner_role)} · ` : ""}due ${Number.isFinite(due) ? C.formatUtc(due, false) : "unspecified"}${overdue ? " · past due at cursor" : ""}` }));
-    }) : [h("li", { class: "muted", text: "No open questions recorded at the cursor." })]));
-  }
-
-  function renderCycles(items) {
-    const root = byId("cc-cycles");
-    const alerts = items.filter((item) => item.kind === "alert");
-    const cycles = state.model.cycles.filter((cycle) => alerts.some((item) => String(item.body.cycle) === cycle));
-    if (!cycles.length) { put(root, h("p", { class: "muted", text: "No watcher cycle has fired alerts at the cursor." })); return; }
-    const max = Math.max(1, ...cycles.map((cycle) => alerts.filter((item) => String(item.body.cycle) === cycle).length));
-    put(root, h("div", { class: "cycle-bars" }, ...cycles.map((cycle) => {
-      const list = alerts.filter((item) => String(item.body.cycle) === cycle);
-      const bar = h("button", { type: "button", class: "cycle-bar", title: `Cycle ${cycle}: ${list.length} alerts at ${C.formatUtc(state.model.cycleTimes.get(cycle))}`,
-        onclick: () => { state.alertFilter = { severity: "", detection: "", cycle }; selectTab("detection"); } });
-      SEVERITY_ORDER.forEach((severity) => {
-        const count = list.filter((item) => item.body.severity === severity).length;
-        if (!count) return;
-        const seg = h("span", { class: `cycle-seg sev-${severity}` });
-        seg.style.setProperty("height", `${(count / max) * 100}%`);
-        bar.append(seg);
-      });
-      bar.append(h("span", { class: "cycle-label", text: cycle }));
-      return bar;
-    })), h("p", { class: "muted small", text: "Alerts per watcher cycle, stacked by severity (high · medium · standing). Select a bar to open those alerts." }));
-  }
-
-  // ---------- Graph ----------
-  function graphData() {
-    const model = state.model;
-    const cut = cursor();
-    const allowed = new Set();
-    state.layers.forEach((layer) => GRAPH_LAYERS[layer].kinds.forEach((kind) => allowed.add(kind)));
-    const filtersNoKind = { ...state.filters, kinds: [] };
-    const nodes = [];
-    const map = new Map();
-    const latest = latestQualifications(model.items.filter((item) => C.matches(item, filtersNoKind, cut)));
-    const verdictBySubject = new Map();
-    latest.forEach((item, subject) => verdictBySubject.set(subject, item.body.verdict));
-    const add = (node) => { if (!map.has(node.id)) { map.set(node.id, node); nodes.push(node); } };
-    model.items.forEach((item) => {
-      if (!allowed.has(item.kind) || (item.kind === "stix" && item.body.type === "relationship")) return;
-      if (!C.matches(item, filtersNoKind, cut)) return;
-      const verdict = item.kind === "qualification" ? item.body.verdict : verdictBySubject.get(item.id);
-      add({ id: item.id, kind: item.kind, stixType: item.body.type, label: C.shortTitle(item), fullLabel: C.itemLabel(item),
-        kindLabel: item.kind === "stix" ? `STIX ${item.body.type}` : kindLabel(item.kind),
-        ring: verdict ? G.VERDICT[verdict] : null, dashed: item.kind === "dna-node" && item.hypothesis,
-        dim: item.kind === "qualification" && latest.get((item.body.subject_refs || [])[0]) !== item });
-    });
-    const groupOf = new Map();
-    if (state.layers.has("alerts")) {
-      model.alerts.forEach((item) => {
-        if (!C.matches(item, filtersNoKind, cut)) return;
-        const key = `alerts:${item.body.detection_key}`;
-        groupOf.set(item.id, key);
-        if (!map.has(key)) add({ id: key, kind: "alert-group", label: `${item.body.detection_key}`, fullLabel: `Alerts fired by ${item.body.detection_key}`, kindLabel: "Alert group", weight: 0, badge: "0", detection: item.body.detection_key });
-        const node = map.get(key);
-        node.weight += 1;
-        node.badge = String(node.weight);
-        node.label = `${node.weight} alerts`;
-      });
-    }
-    if (state.layers.has("evidence")) {
-      model.evidence.forEach((list, source) => {
-        list.forEach((item) => {
-          if (!C.matches(item, filtersNoKind, cut)) return;
-          const key = `evidence:${source}`;
-          groupOf.set(item.id, key);
-          if (!map.has(key)) add({ id: key, kind: "evidence-group", label: source, fullLabel: `Evidence manifests from ${source}`, kindLabel: "Evidence source", weight: 0 });
-          map.get(key).weight += 1;
-          map.get(key).badge = String(map.get(key).weight);
-        });
-      });
-    }
-    const links = [];
-    const seen = new Set();
-    model.links.forEach((entry) => {
-      const source = map.has(entry.source) ? entry.source : groupOf.get(entry.source);
-      const target = map.has(entry.target) ? entry.target : groupOf.get(entry.target);
-      if (!source || !target || source === target || !map.has(source) || !map.has(target)) return;
-      const key = `${source}|${target}`;
-      if (seen.has(key)) return;
-      seen.add(key);
-      links.push({ ...entry, id: key, source, target });
-    });
-    return { nodes, links };
-  }
-
-  function renderGraph() {
-    const layers = byId("cc-graph-layers");
-    if (!layers.children.length) {
-      put(layers, ...Object.entries(GRAPH_LAYERS).map(([key, layer]) => h("label", { class: "layer" },
-        h("input", { type: "checkbox", checked: state.layers.has(key), onchange: (event) => {
-          if (event.target.checked) state.layers.add(key); else state.layers.delete(key);
-          renderGraph();
-        } }), ` ${layer.label}`)));
-    }
-    if (!state.graph) {
-      state.graph = new G.ForceGraph(byId("cc-graph-canvas"), { idPrefix: "ccg", label: "Campaign relationship graph",
-        onSelect: (id) => (id ? select(id, { fromGraph: true }) : clearSelection()) });
-    }
-    const { nodes, links } = graphData();
-    const pulse = new Set(nodes.filter((node) => isFresh(node.id)).map((node) => node.id));
-    state.graph.set(nodes, links, { pulse });
-    state.graph.highlight(state.selected);
-    byId("cc-graph-count").textContent = `${nodes.length} nodes · ${links.length} links at the cursor`;
-    renderLegend(nodes);
-  }
-
-  function renderLegend(nodes) {
-    const counts = new Map();
-    nodes.forEach((node) => {
-      const key = node.kind === "stix" ? `stix:${node.stixType}` : node.kind;
-      counts.set(key, (counts.get(key) || 0) + 1);
-    });
-    const legend = byId("cc-graph-legend");
-    put(legend, ...Array.from(counts.entries()).sort().map(([key, count]) => {
-      const [kind, stixType] = key.split(":");
-      const style = G.styleOf({ kind, stixType });
-      const swatch = h("span", { class: `swatch shape-${style.shape}`, "aria-hidden": "true" });
-      swatch.style.setProperty("--swatch", style.color);
-      return h("span", { class: "legend-entry" }, swatch, `${stixType ? `STIX ${stixType}` : kindLabel(kind)} (${count})`);
-    }), h("span", { class: "legend-entry" }, h("span", { class: "swatch ring-suspicious", "aria-hidden": "true" }), "Ring: suspicious"),
-    h("span", { class: "legend-entry" }, h("span", { class: "swatch ring-compromised", "aria-hidden": "true" }), "Ring: compromised"),
-    h("span", { class: "legend-entry" }, h("span", { class: "swatch ring-legitimate", "aria-hidden": "true" }), "Ring: legitimate"));
-  }
-
-  // ---------- DNA ----------
-  function renderDna() {
-    const root = byId("cc-dna");
-    const cut = cursor();
-    const list = state.model.dna.filter((item) => C.matches(item, { ...state.filters, kinds: [] }, cut));
-    if (!list.length) { put(root, h("p", { class: "empty-row", text: "No Attack Path DNA revision at the cursor." })); return; }
-    put(root, ...list.map((dna) => {
-      const flow = h("div", { class: "dna-canvas" });
-      G.dnaFlow(flow, dna, {
-        key: C.nodeKey,
-        coverage: (node) => {
-          const id = `${dna.path}#${C.nodeKey(node.node_id)}`;
-          const items = (state.model.incoming.get(id) || []).filter((entry) => entry.type === "mitigates")
-            .map((entry) => state.model.byId.get(entry.source)).filter((item) => item && (!Number.isFinite(cut) || !Number.isFinite(item.t) || item.t <= cut));
-          return { count: items.length, label: Array.from(new Set(items.map((item) => kindLabel(item.kind)))).join(", ") };
-        },
-        onSelect: (node) => select(`${dna.path}#${C.nodeKey(node.node_id)}`),
-      });
-      const coverage = Array.isArray(dna.body.cross_platform_coverage) ? dna.body.cross_platform_coverage : [];
-      const nodeIds = (dna.body.nodes || []).map((node) => C.nodeKey(node.node_id));
-      const short = (value) => C.nodeKey(value).split("-")[0];
-      return h("article", { class: "panel dna-card" },
-        h("div", { class: "section-heading" }, h("h2", { text: `DNA · ${dna.body.dna_key || dna.title}` }),
-          h("span", { class: "chips" }, handlingChips(dna.handling), chip(`revision ${String(dna.body.revision_id || "").slice(0, 8)}`),
-            h("button", { type: "button", class: "link-button", text: "Inspect record", onclick: () => select(dna.id) }))),
-        h("p", { class: "lead", text: dna.body.behavioral_objective || "" }),
-        flow,
-        h("p", { class: "muted small", text: "Solid boxes: observed behavior. Dashed boxes: hypotheses (unobserved). Edges keep their recorded type and status (observed / inferred); none is a proven causal chain. Coverage counts defensive items that reference the node, not verified protection." }),
-        coverage.length ? h("div", { class: "table-wrap" }, h("table", { class: "matrix" },
-          h("caption", { text: "Cross-platform coverage — observed vs unobservable per platform" }),
-          h("thead", {}, h("tr", {}, h("th", { text: "Platform" }), ...nodeIds.map((id) => h("th", { title: id, text: short(id) })), h("th", { text: "Reason" }))),
-          h("tbody", {}, ...coverage.map((row) => h("tr", {}, h("th", { scope: "row", text: row.platform_key || "?" }),
-            ...nodeIds.map((id) => {
-              const observed = (row.node_refs_observed || []).some((ref) => C.nodeKey(ref) === id || ref === short(id));
-              const unobserved = (row.node_refs_unobserved || []).some((ref) => C.nodeKey(ref) === id || ref === short(id));
-              return h("td", { class: observed ? "cell-observed" : unobserved ? "cell-unobserved" : "cell-none", text: observed ? "observed" : unobserved ? "blind" : "–" });
-            }), h("td", { class: "small", text: row.reason || "" })))))) : null,
-        h("div", { class: "dna-lists" },
-          listBlock("Invariants", dna.body.invariants), listBlock("Alternative explanations", dna.body.alternative_explanations),
-          listBlock("Refutation conditions", dna.body.refutation_conditions), listBlock("Coverage limits", dna.body.coverage_limits),
-          listBlock("Unknowns", (dna.body.unknowns || []).map((entry) => (typeof entry === "object" ? `${entry.subject || ""}: ${entry.mapping_status || ""} — ${entry.reason || ""}` : entry)))));
-    }));
-  }
   function listBlock(title, values) {
     if (!Array.isArray(values) || !values.length) return null;
     return h("details", { class: "list-block", open: values.length <= 4 }, h("summary", { text: `${title} (${values.length})` }),
       h("ul", {}, ...values.map((value) => h("li", { text: typeof value === "string" ? value : JSON.stringify(value) }))));
   }
-
-  // ---------- Timeline ----------
-  function renderTimeline() {
-    const model = state.model;
-    const items = visibleItems();
-    const cut = cursor();
-    const pick = (predicate) => model.items.filter((item) => predicate(item) && C.matches(item, { ...state.filters }, null));
-    const sevColor = { high: G.PALETTE.red, medium: G.PALETTE.orange, standing: G.PALETTE.grey, critical: G.PALETTE.red, low: G.PALETTE.soft1 };
-    const lane = (label, list, color, extra = () => ({})) => ({ label, color, events: list.map((item) => ({ id: item.id, t: item.t, title: `${C.formatUtc(item.t)} · ${C.itemLabel(item)}`, pulse: isFresh(item.id), ...extra(item) })) });
-    const lanes = [
-      lane("Attack-side timeline", pick((item) => item.kind === "timeline-event"), G.PALETTE.red,
-        (item) => ({ color: item.body.attribution === "observed" ? G.PALETTE.red : item.body.attribution === "declared" ? G.PALETTE.greyDark : G.PALETTE.soft1 })),
-      ...C.ROLES.filter((role) => model.roles.get(role).activity.length).map((role) => lane(roleLabel(role), pick((item) => item.kind === "activity" && item.role === role), G.PALETTE.purple,
-        (item) => ({ color: ["blocked", "failed"].includes(item.body.action) ? G.PALETTE.red : G.PALETTE.purple }))),
-      lane("Alerts", pick((item) => item.kind === "alert"), G.PALETTE.red, (item) => ({ color: sevColor[item.body.severity] || G.PALETTE.grey, r: 4 })),
-      lane("Lifecycle transitions", pick((item) => item.kind === "transition"), G.PALETTE.magenta),
-      lane("Qualifications", pick((item) => item.kind === "qualification"), G.PALETTE.orange,
-        (item) => ({ color: G.VERDICT[item.body.verdict] || G.PALETTE.orange })),
-      lane("Decisions & actions", pick((item) => ["c2-decision", "proposal", "release", "execution"].includes(item.kind)), G.PALETTE.ink),
-      lane("Evidence collection", pick((item) => item.kind === "evidence-manifest"), G.PALETTE.grey, () => ({ r: 3 })),
-      { label: "Data commits", color: G.PALETTE.soft1, events: model.commits.filter((commit) => Number.isFinite(commit.t)).map((commit) => ({ id: `commit:${commit.sha}`, t: commit.t, title: `${C.formatUtc(commit.t)} · ${truncate(commit.subject, 140)}`, r: 4 })) },
-    ].filter((entry) => entry.events.length);
-    if (!state.lanes) state.lanes = new G.Swimlanes(byId("cc-lanes"), { onSelect: (id) => select(id), onCursor: (ms) => setCursorTime(ms) });
-    if (Number.isFinite(model.start)) state.lanes.set(lanes, [model.start, model.end], cut, state.selected);
-    else put(byId("cc-lanes"), h("p", { class: "empty-row", text: "No timed records." }));
-    const events = items.filter((item) => item.kind === "timeline-event").sort((a, b) => b.t - a.t);
-    put(byId("cc-attack-rows"), ...events.map((item) => h("tr", { class: `${isFresh(item.id) ? "fresh" : ""}${item.id === state.selected ? " selected" : ""}` },
-      h("td", { class: "nowrap", text: C.formatUtc(item.t) }), h("td", {}, chip(item.title, "kind")), h("td", { text: item.body.actor || "" }),
-      h("td", {}, chip(item.body.attribution || "unknown", `attr-${slug(item.body.attribution)}`)),
-      h("td", {}, h("button", { type: "button", class: "link-button", text: truncate(item.summary, 220), onclick: () => select(item.id) })))));
-    byId("cc-attack-caption").textContent = `${events.length} attack-side timeline events at the cursor (original source times preserved in the inspector). Attribution labels are recorded qualifiers, not ARDEX determinations.`;
-  }
-
-  // ---------- Detection ----------
-  function renderDetection() {
-    const model = state.model;
-    const items = visibleItems();
-    const cut = cursor();
-    const alerts = items.filter((item) => item.kind === "alert");
-    const detections = model.lifecycle.filter((item) => item.kind === "detection" && C.matches(item, { ...state.filters, kinds: [] }, null));
-    put(byId("cc-detections"), ...detections.map((item) => {
-      const key = item.body.item_key;
-      const fired = alerts.filter((alert) => alert.body.detection_key === key);
-      const status = C.statusAt(model, item, cut);
-      const last = fired[fired.length - 1];
-      return h("article", { class: `det-card${item.id === state.selected ? " selected" : ""}${isFresh(item.id) ? " fresh" : ""}` },
-        h("button", { type: "button", class: "card-button", onclick: () => select(item.id) },
-          h("span", { class: "card-top" }, chip(status, `status stage-${status}`), handlingChips(item.handling)),
-          h("strong", { text: item.body.name || key }),
-          stepper(status),
-          h("span", { class: "det-stats" }, h("span", { class: "big", text: String(fired.length) }), " alerts",
-            last ? h("small", { text: ` · last ${C.formatUtc(last.t, false)}` }) : h("small", { text: " · none at cursor" })),
-          h("span", { class: "sev-bar" }, ...SEVERITY_ORDER.map((severity) => {
-            const count = fired.filter((alert) => alert.body.severity === severity).length;
-            if (!count) return null;
-            const seg = h("span", { class: `sev-seg sev-${severity}`, title: `${severity}: ${count}` });
-            seg.style.setProperty("flex-grow", String(count));
-            return seg;
-          })),
-          h("small", { class: "muted", text: `Platforms: ${(item.body.platform_keys || []).join(", ") || "none"} · test: ${(item.body.test && item.body.test.outcome) || "unknown"}` })));
-    }));
-    // Heatmap
-    const cycles = model.cycles;
-    const keys = model.alertKeys;
-    const max = Math.max(1, ...keys.flatMap((key) => cycles.map((cycle) => alerts.filter((a) => a.body.detection_key === key && String(a.body.cycle) === cycle).length)));
-    put(byId("cc-heatmap"), 
-      h("caption", { text: "Alerts per detection and watcher cycle at the cursor (darker = more alerts). Select a cell to filter the alert table." }),
-      h("thead", {}, h("tr", {}, h("th", { text: "Detection \\ cycle" }), ...cycles.map((cycle) => h("th", { title: C.formatUtc(model.cycleTimes.get(cycle)), text: cycle })))),
-      h("tbody", {}, ...keys.map((key) => h("tr", {}, h("th", { scope: "row", text: key }), ...cycles.map((cycle) => {
-        const count = alerts.filter((a) => a.body.detection_key === key && String(a.body.cycle) === cycle).length;
-        const level = count ? Math.min(4, Math.ceil((count / max) * 4)) : 0;
-        const active = state.alertFilter.detection === key && state.alertFilter.cycle === cycle;
-        return h("td", { class: `heat h${level}${active ? " active" : ""}` }, h("button", { type: "button", text: count ? String(count) : "·",
-          "aria-label": `${key}, cycle ${cycle}: ${count} alerts`, onclick: () => { state.alertFilter = { severity: "", detection: key, cycle }; renderDetection(); } }));
-      })))));
-    // Alert filters and table
-    const fill = (id, values, current, label) => {
-      const select = byId(id);
-      const signature = values.join("|");
-      if (select.dataset.signature !== signature) {
-        select.dataset.signature = signature;
-        put(select, h("option", { value: "", text: label }), ...values.map((value) => h("option", { value, text: value })));
-      }
-      select.value = current;
-    };
-    fill("cc-alert-severity", Array.from(new Set(model.alerts.map((a) => String(a.body.severity)))).sort(), state.alertFilter.severity, "All severities");
-    fill("cc-alert-detection", keys, state.alertFilter.detection, "All detections");
-    fill("cc-alert-cycle", cycles, state.alertFilter.cycle, "All cycles");
-    const filtered = alerts.filter((a) => (!state.alertFilter.severity || a.body.severity === state.alertFilter.severity) &&
-      (!state.alertFilter.detection || a.body.detection_key === state.alertFilter.detection) &&
-      (!state.alertFilter.cycle || String(a.body.cycle) === state.alertFilter.cycle)).sort((a, b) => b.t - a.t);
-    byId("cc-alert-count").textContent = `${filtered.length} of ${alerts.length} alerts at the cursor`;
-    put(byId("cc-alert-rows"), ...filtered.slice(0, 250).map((a) => h("tr", { class: `sev-row sev-${slug(a.body.severity)}${isFresh(a.id) ? " fresh" : ""}${a.id === state.selected ? " selected" : ""}` },
-      h("td", { class: "nowrap", text: C.formatUtc(a.t) }), h("td", { text: String(a.body.cycle) }), h("td", {}, chip(a.body.severity, `sev sev-${slug(a.body.severity)}`)),
-      h("td", { text: a.body.detection_key }), h("td", { class: "mono small", text: a.body.dedup_key || "" }),
-      h("td", {}, h("button", { type: "button", class: "link-button", text: truncate(subjectText(a.body.subject) || a.body.triage_note, 160), onclick: () => select(a.id) })))));
-  }
-  function subjectText(subject) {
-    if (!subject || typeof subject !== "object") return "";
-    return Object.entries(subject).slice(0, 4).map(([key, value]) => `${key}: ${Array.isArray(value) ? value.slice(0, 4).join(", ") : typeof value === "object" ? "…" : value}`).join(" · ");
-  }
-  function stepper(status) {
-    const index = C.STAGES.indexOf(status);
-    return h("span", { class: "stepper", "aria-label": `Lifecycle stage ${status}` }, ...C.STAGES.map((stage, i) => h("span", {
-      class: `step${i <= index ? " done" : ""}${i === index ? " current" : ""}`, title: stage })));
-  }
-
-  // ---------- Defense ----------
-  function renderDefense() {
-    const model = state.model;
-    const cut = cursor();
-    const lifecycle = model.lifecycle.filter((item) => C.matches(item, { ...state.filters, kinds: [] }, null) && C.existsAt(model, item, cut));
-    put(byId("cc-kanban"), ...C.STAGES.map((stage) => {
-      const cards = lifecycle.filter((item) => C.statusAt(model, item, cut) === stage);
-      return h("section", { class: `kanban-col stage-${stage}`, "aria-label": `${stage} column` },
-        h("h3", {}, stage, h("span", { class: "count", text: String(cards.length) })),
-        ...cards.map((item) => {
-          const transitions = (model.transitionsByItem.get(item.id) || []).filter((t) => !Number.isFinite(cut) || t.t <= cut);
-          const last = transitions[transitions.length - 1];
-          return h("button", { type: "button", class: `kanban-card kind-${item.kind}${item.id === state.selected ? " selected" : ""}${isFresh(item.id) || (last && isFresh(last.id)) ? " fresh" : ""}`, onclick: () => select(item.id) },
-            h("span", { class: "card-top" }, chip(kindLabel(item.kind), `kind kind-${item.kind}`), handlingChips(item.handling)),
-            h("strong", { text: item.body.name || item.title }),
-            h("small", { text: `Platforms: ${(item.body.platform_keys || []).join(", ") || "—"}` }),
-            h("small", { text: `Test outcome: ${(item.body.test && item.body.test.outcome) || "unknown"}${(item.body.deployment && (item.body.deployment.proposal_refs || []).length) ? ` · ${(item.body.deployment.proposal_refs || []).length} proposal(s)` : ""}` }),
-            last ? h("small", { class: "muted", text: `${last.body.from_status} → ${last.body.to_status} · ${C.formatUtc(last.t, false)}` }) : null);
-        }));
-    }));
-    // Decision chain
-    const items = visibleItems();
-    const proposals = items.filter((item) => item.kind === "proposal").sort((a, b) => a.t - b.t);
-    const find = (kind, predicate) => items.find((item) => item.kind === kind && predicate(item));
-    put(byId("cc-decision-rows"), ...proposals.map((proposal) => {
-      const decision = find("c2-decision", (item) => item.body.proposal_ref === proposal.path) || model.resolve(proposal.body.c2_decision_ref);
-      const releases = items.filter((item) => item.kind === "release" && item.body.proposal_revision_ref === proposal.path);
-      const executions = items.filter((item) => item.kind === "execution" && (item.body.exact_proposal_ref === proposal.path ||
-        releases.some((release) => item.body.release_ref === release.path)));
-      const cell = (item, text) => (item ? h("button", { type: "button", class: "link-button", onclick: () => select(item.id) }, text, h("small", { text: ` ${C.formatUtc(item.t, false)}` })) : h("span", { class: "muted", text: "—" }));
-      return h("tr", {}, h("td", {}, cell(proposal, `${proposal.body.proposal_key || ""} ${truncate(proposal.body.title, 90)}`)),
-        h("td", {}, decision && C.matches(decision, state.filters, cut) ? cell(decision, decision.body.decision || "decision") : h("span", { class: "muted", text: "—" })),
-        h("td", {}, ...(releases.length ? releases.map((release) => cell(release, release.body.decision || "release")) : [h("span", { class: "muted", text: "no release recorded" })])),
-        h("td", {}, ...(executions.length ? executions.map((execution) => cell(execution, execution.body.outcome || "execution")) : [h("span", { class: "muted", text: "no execution recorded" })])));
-    }));
-    byId("cc-decision-caption").textContent = `${proposals.length} proposals at the cursor. An approval or a recorded execution is not proof of effect; see test outcomes and validation gaps in the inspector.`;
-  }
-
-  // ---------- Findings ----------
-  function renderFindings() {
-    const model = state.model;
-    const items = visibleItems();
-    const latest = latestQualifications(items);
-    const all = items.filter((item) => item.kind === "qualification");
-    put(byId("cc-quals"), ...Array.from(latest.entries()).sort((a, b) => {
-      const rank = { compromised: 0, suspicious: 1, legitimate: 2 };
-      return (rank[a[1].body.verdict] ?? 3) - (rank[b[1].body.verdict] ?? 3);
-    }).map(([subject, item]) => {
-      const subjectItem = model.byId.get(subject);
-      const revisions = all.filter((q) => (q.body.subject_refs || [])[0] === subject).length;
-      return h("article", { class: `qual-card verdict-${slug(item.body.verdict)}${item.id === state.selected ? " selected" : ""}${isFresh(item.id) ? " fresh" : ""}` },
-        h("div", { class: "card-top" }, chip(String(item.body.verdict).toUpperCase(), `verdict verdict-${slug(item.body.verdict)}`),
-          chip(`confidence ${item.body.confidence || "unknown"}`), chip(`rev ${item.body.revision || 1}${revisions > 1 ? ` of ${revisions}` : ""}`), handlingChips(item.handling)),
-        h("h3", {}, h("button", { type: "button", class: "link-button", text: subjectItem ? subjectItem.title : subject, onclick: () => select(subjectItem ? subjectItem.id : item.id) })),
-        h("p", { text: item.summary || "" }),
-        h("small", { class: "muted", text: `Decided ${C.formatUtc(item.t)} · impact ${(item.body.impact && item.body.impact.status) || "unknown"}` }),
-        listBlock("Open questions", (item.body.open_questions || []).map((q) => `${q.question} — deciding observation: ${q.deciding_observation || "?"}`)),
-        listBlock("Alternative explanations", item.body.alternative_explanations),
-        h("button", { type: "button", class: "link-button", text: "Inspect qualification", onclick: () => select(item.id) }));
-    }));
-    if (!latest.size) put(byId("cc-quals"), h("p", { class: "empty-row", text: "No qualification at the cursor. Unqualified elements are not legitimate by default." }));
-    const reviews = items.filter((item) => item.kind === "evidence-review");
-    const states = new Map();
-    reviews.forEach((item) => states.set(item.body.state || "unknown", (states.get(item.body.state || "unknown") || 0) + 1));
-    const colors = [G.PALETTE.purple, G.PALETTE.orange, G.PALETTE.red, G.PALETTE.grey, G.PALETTE.magenta];
-    const parts = Array.from(states.entries()).map(([label, value], index) => ({ label, value, color: colors[index % colors.length] }));
-    put(byId("cc-reviews"), G.donut(parts, { label: "Evidence review states" }),
-      h("ul", { class: "donut-legend" }, ...parts.map((part) => {
-        const swatch = h("span", { class: "swatch", "aria-hidden": "true" });
-        swatch.style.setProperty("--swatch", part.color);
-        return h("li", {}, swatch, `${part.label}: ${part.value}`);
-      })));
-    const assessments = items.filter((item) => ["assessment", "processed-record", "hunt-result", "stix-curation"].includes(item.kind));
-    put(byId("cc-assessments"), ...assessments.map((item) => h("article", { class: "mini-card" },
-      h("span", { class: "card-top" }, chip(kindLabel(item.kind), "kind"), item.status ? chip(item.status, "status") : null,
-        item.body.confidence && item.body.confidence.level ? chip(`confidence ${item.body.confidence.level}`) : null),
-      h("button", { type: "button", class: "link-button", text: truncate(item.title, 120), onclick: () => select(item.id) }),
-      item.summary ? h("small", { text: truncate(item.summary, 220) }) : null)));
-  }
-
-  // ---------- Evidence ----------
-  function renderEvidence() {
-    const model = state.model;
-    const items = visibleItems().filter((item) => item.kind === "evidence-manifest");
-    const sources = Array.from(model.evidence.keys()).sort();
-    put(byId("cc-evidence-sources"), ...sources.map((source) => {
-      const list = items.filter((item) => item.source_group === source);
-      const times = list.map((item) => item.t).filter(Number.isFinite);
-      const outcomes = new Map();
-      list.forEach((item) => {
-        const outcome = (item.body.collection && item.body.collection.outcome) || "unrecorded";
-        outcomes.set(outcome, (outcomes.get(outcome) || 0) + 1);
-      });
-      const bytes = list.reduce((sum, item) => sum + (Number(item.body.original_byte_length) || 0), 0);
-      const custody = list.filter((item) => item.custody_present).length;
-      const active = state.evidenceSource === source;
-      return h("button", { type: "button", class: `source-card${active ? " active" : ""}`, "aria-pressed": String(active),
-        onclick: () => { state.evidenceSource = active ? "" : source; renderEvidence(); } },
-        h("strong", { text: source }), h("span", { class: "big", text: String(list.length) }),
-        G.sparkline(C.histogram(times, model.start, model.end, 40), { width: 150, height: 26, color: G.PALETTE.purple, label: `${source} collection times` }),
-        h("small", { text: times.length ? `${C.formatUtc(Math.min(...times), false)} → ${C.formatUtc(Math.max(...times), false)}` : "No collection at cursor" }),
-        h("small", { text: Array.from(outcomes.entries()).map(([outcome, value]) => `${value} ${outcome}`).join(" · ") || "no outcome" }),
-        h("small", { text: `${(bytes / 1024).toFixed(0)} KiB recorded · custody receipts ${custody}/${list.length}` }));
-    }));
-    const raw = model.projection.inventory.raw_evidence_by_source;
-    byId("cc-raw-inventory").textContent = `Raw evidence objects listed (never read): ${Object.entries(raw).map(([key, value]) => `${key} ${value}`).join(" · ") || "none"}.`;
-    const rows = items.filter((item) => !state.evidenceSource || item.source_group === state.evidenceSource).sort((a, b) => b.t - a.t);
-    byId("cc-evidence-count").textContent = `${rows.length} manifests${state.evidenceSource ? ` from ${state.evidenceSource}` : ""} at the cursor`;
-    put(byId("cc-evidence-rows"), ...rows.slice(0, 300).map((item) => {
-      const collection = item.body.collection || {};
-      return h("tr", { class: `${isFresh(item.id) ? "fresh" : ""}${item.id === state.selected ? " selected" : ""}` },
-        h("td", { class: "nowrap", text: C.formatUtc(item.t) }), h("td", { text: item.source_group }),
-        h("td", {}, h("button", { type: "button", class: "link-button", text: truncate(item.body.original_name || item.title, 110), onclick: () => select(item.id) })),
-        h("td", {}, chip(`${collection.outcome || "unrecorded"}${collection.http_status ? ` ${collection.http_status}` : ""}`, /success/.test(collection.outcome || "") ? "ok" : "warn")),
-        h("td", { class: "nowrap", text: item.body.original_byte_length !== undefined ? `${item.body.original_byte_length} B` : "?" }),
-        h("td", { class: "mono small", text: String(item.body.original_sha256 || "").slice(0, 16) }),
-        h("td", { text: item.custody_present ? "receipt" : "missing" }), h("td", {}, handlingChips(item.handling)));
-    }));
-  }
-
-  // ---------- Report ----------
-  function reportDocuments() {
-    const model = state.model;
-    const docs = [];
-    const mission = model.documents.get("MISSION-REPORT.md");
-    if (mission) docs.push({ path: mission.path, label: "Mission report", doc: mission });
-    model.records.filter((item) => item.kind === "processed-record" && typeof item.body.body_md === "string").forEach((item) => {
-      docs.push({ path: item.id, label: item.title, doc: { path: item.path, text: item.body.body_md, handling: item.handling, marking_basis: item.marking_basis } });
-    });
-    Array.from(model.documents.values()).filter((doc) => doc.path !== "MISSION-REPORT.md" && !/tests\/README\.md$/.test(doc.path))
-      .sort((a, b) => a.path.localeCompare(b.path)).forEach((doc) => docs.push({ path: doc.path, label: doc.path.replace(/^agents\//, ""), doc }));
-    return docs;
-  }
-
-  function renderReport() {
-    const docs = reportDocuments();
-    if (!docs.length) {
-      put(byId("cc-doc-list"), );
-      put(byId("cc-doc"), h("p", { class: "empty-row", text: "No report or narrative document on this branch yet." }));
-      return;
-    }
-    if (!state.docPath || !docs.some((doc) => doc.path === state.docPath)) state.docPath = docs[0].path;
-    put(byId("cc-doc-list"), ...docs.map((doc) => h("li", {}, h("button", { type: "button", class: `doc-link${doc.path === state.docPath ? " active" : ""}`,
-      "aria-current": doc.path === state.docPath ? "true" : null, text: doc.label, onclick: () => { state.docPath = doc.path; renderReport(); byId("cc-doc").scrollTop = 0; } }))));
-    const current = docs.find((doc) => doc.path === state.docPath);
-    const blocks = C.markdown(current.doc.text);
-    const toc = [];
-    const article = h("article", { class: "md" });
-    blocks.forEach((block, index) => {
-      if (block.type === "heading") {
-        const id = `md-${index}`;
-        if (block.level <= 3) toc.push({ id, level: block.level, text: block.text });
-        article.append(h(`h${Math.min(6, block.level + 1)}`, { id }, ...inlineNodes(block.text)));
-      } else if (block.type === "paragraph") article.append(h("p", {}, ...inlineNodes(block.text)));
-      else if (block.type === "code") article.append(h("pre", {}, h("code", { text: block.text })));
-      else if (block.type === "rule") article.append(h("hr"));
-      else if (block.type === "quote") article.append(h("blockquote", {}, ...inlineNodes(block.text)));
-      else if (block.type === "list") {
-        article.append(h(block.ordered ? "ol" : "ul", {}, ...block.entries.map((entry) => {
-          const li = h("li", {}, ...inlineNodes(entry.text));
-          if (entry.depth) li.classList.add(`depth-${Math.min(3, entry.depth)}`);
-          return li;
-        })));
-      } else if (block.type === "table") {
-        article.append(h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, ...block.header.map((cell) => h("th", {}, ...inlineNodes(cell))))),
-          h("tbody", {}, ...block.rows.map((row) => h("tr", {}, ...row.map((cell) => h("td", {}, ...inlineNodes(cell)))))))));
-      }
-    });
-    put(byId("cc-doc"), 
-      h("div", { class: "doc-head" }, h("span", { class: "chips" }, handlingChips(current.doc.handling, current.doc.marking_basis),
-        current.doc.truncated ? chip("truncated", "warn") : null), h("code", { text: current.doc.path })),
-      toc.length > 3 ? h("details", { class: "toc", open: true }, h("summary", { text: `Contents (${toc.length})` }),
-        h("ol", {}, ...toc.map((entry) => h("li", { class: `toc-${entry.level}` }, h("button", { type: "button", class: "link-button", text: entry.text,
-          onclick: () => { const target = document.getElementById(entry.id); if (target) target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }); } }))))) : null,
-      article);
-  }
-  function inlineNodes(text) {
-    return C.inline(text).map((span) => {
-      if (span.type === "code") return h("code", { text: span.text });
-      if (span.type === "strong") return h("strong", { text: span.text });
-      if (span.type === "em") return h("em", { text: span.text });
-      return document.createTextNode(span.text);
-    });
-  }
-
-  // ---------- Provenance ----------
-  function renderProvenance() {
-    const p = state.model.projection;
-    const dl = (entries) => h("dl", { class: "prov-grid" }, ...entries.map(([label, value]) => h("div", {}, h("dt", { text: label }), h("dd", { text: value === null || value === undefined ? "unknown" : String(value) }))));
-    const table = (caption, head, rows) => h("div", { class: "table-wrap" }, h("table", {}, h("caption", { text: caption }),
-      h("thead", {}, h("tr", {}, ...head.map((cell) => h("th", { text: cell })))), h("tbody", {}, ...rows.map((row) => h("tr", {}, ...row.map((cell) => h("td", { text: String(cell) })))))));
-    put(byId("cc-provenance"), 
-      h("section", { class: "panel" }, h("h3", { text: "Source binding" }), dl([
-        ["Branch", p.campaign.branch], ["Resolved ref", p.campaign.ref], ["Pinned commit", p.campaign.commit.sha],
-        ["Commit time (UTC)", p.campaign.commit.committed_at], ["Commit subject", truncate(p.campaign.commit.subject, 220)],
-        ["Branched from policy commit", p.campaign.base_commit], ["Policy", `${p.policy.schema_version} (${p.policy.status}) @ ${p.policy.ref} ${String(p.policy.commit || "").slice(0, 10)}`],
-        ["Branch copy of policy files", p.policy.branch_copy], ["Display ceiling", p.policy.max_tlp], ["Generated (UTC)", p.generated_at],
-        ["Campaign scopes", p.campaign.scopes.join(", ")], ["Customers", p.campaign.customers.join(", ")],
-      ]), h("p", { class: "muted small", text: "Read through Git objects at the pinned commit; nothing is fetched, checked out, merged or written. Digests are Git blob IDs, not signatures. authority_verified is false: the data grants no approval or action authority." })),
-      h("section", { class: "panel" }, h("h3", { text: "Projection counts" }),
-        table("Records projected by kind", ["Kind", "Count"], Object.entries(p.counts.projected).map(([kind, count]) => [kindLabel(kind), count])),
-        table("Withheld (not displayed) by reason", ["Reason", "Count"], Object.entries(p.counts.withheld).map(([reason, count]) => [reason, count])),
-        table("Unreadable files", ["Reason", "Count"], Object.entries(p.counts.unreadable).map(([reason, count]) => [reason, count]))),
-      h("section", { class: "panel" }, h("h3", { text: "Withheld and unreadable files" }),
-        table(`${p.withheld.length} withheld paths (markings missing/unknown, out of scope, or above the display ceiling)`, ["Path", "Reason"], p.withheld.map((entry) => [entry.path, entry.reason])),
-        table(`${p.unreadable.length} unreadable paths`, ["Path", "Reason"], p.unreadable.map((entry) => [entry.path, entry.reason]))),
-      h("section", { class: "panel" }, h("h3", { text: "Repository inventory (listed, not read)" }),
-        table("Files per top-level area", ["Area", "Files"], Object.entries(p.inventory.areas)),
-        table("Raw evidence objects by source/date — bytes never read", ["Source", "Objects"], Object.entries(p.inventory.raw_evidence_by_source)),
-        table("Work files by area — scripts and run records are not projected", ["Area", "Files"], Object.entries(p.inventory.work_files_by_area))),
-      h("section", { class: "panel" }, h("h3", { text: `Data commits on the campaign branch (${p.commits.length})` }),
-        h("ol", { class: "commit-list" }, ...state.model.commits.slice().reverse().map((commit) => h("li", {},
-          h("span", { class: "mono", text: commit.sha.slice(0, 10) }), " ", h("span", { class: "nowrap", text: C.formatUtc(commit.t) }),
-          h("details", {}, h("summary", { text: truncate(commit.subject, 140) }), h("p", { text: commit.subject })))))));
-  }
+  // Tab renderers live in campaign-panels*.js (phase 2 split). They receive this shared console context.
+  const app = { state, C, G, byId, reduced, h, put, slug, truncate, more, chip, kindLabel, roleLabel, handlingChips, cursor, visibleItems, isFresh, latestQualifications, listBlock, select, clearSelection, selectTab, setCursorTime, toggleRole, FEED_GROUPS, FEED_LABELS, SEVERITY_ORDER, GRAPH_LAYERS, GRAPH_COLUMNS, graphColumnOf };
+  const panels = Object.assign({}, ...(window.ArdexCampaignPanels || []).map((install) => install(app)));
+  const { graphData, renderGraph, renderGraphTable, stickyTop, sizeGraphStage, renderDna, renderOverview, renderTimeline, renderDetection, renderDefense, renderFindings, renderEvidence, renderReport, renderProvenance, confidenceSummary, renderRoles, renderCoverage, renderMitre } = panels;
 
   // ---------- Inspector ----------
   function select(id, { fromGraph = false } = {}) {
     state.selected = id;
+    setParam("item", id);
     state.inspectorOpen = true;
     if (state.graph && !fromGraph) state.graph.highlight(id);
     else if (state.graph) state.graph.highlight(id);
@@ -1211,6 +708,7 @@
   }
   function clearSelection() {
     state.selected = null;
+    setParam("item", null);
     if (state.graph) state.graph.highlight(null);
     renderInspector();
     if (state.tab !== "graph") renderTab();
@@ -1282,12 +780,15 @@
     const unresolved = (item.refs || []).filter((ref) => !model.resolve(ref));
     const docRefs = ["description_ref", "rationale_ref"].map((key) => item.body[key]).filter((value) => typeof value === "string" && model.documents.has(value));
     const linkList = (title, entries, direction) => entries.length ? h("details", { open: entries.length <= 8 }, h("summary", { text: `${title} (${entries.length})` }),
-      h("ul", { class: "insp-links" }, ...entries.slice(0, 120).map((entry) => {
-        const other = model.byId.get(direction === "out" ? entry.target : entry.source);
-        if (!other) return null;
-        return h("li", {}, chip(entry.type, "link-type"), " ", h("button", { type: "button", class: "link-button", text: `${kindLabel(other.kind)}: ${truncate(C.itemLabel(other), 90)}`, onclick: () => select(other.id) }));
-      }))) : null;
-    const taxonomy = item.taxonomy ? Object.entries(item.taxonomy).map(([name, value]) => chip(`${name.toUpperCase()}: ${value.status}${value.ids.length ? ` (${value.ids.join(", ")})` : ""}`, value.status === "unknown" ? "warn" : "")) : [];
+      moreList("insp-links", entries.map((entry) => [entry, model.byId.get(direction === "out" ? entry.target : entry.source)]).filter(([, other]) => other), {
+        key: `refs:${id}:${direction}`, page: 60, noun: "references",
+        render: ([entry, other]) => h("li", {}, chip(entry.type, "link-type"), " ", h("button", { type: "button", class: "link-button", text: `${kindLabel(other.kind)}: ${truncate(C.itemLabel(other), 90)}`, onclick: () => select(other.id) })) })) : null;
+    const TAXONOMY_LABELS = { attack: "ATT&CK", capec: "CAPEC", d3fend: "D3FEND" };
+    const taxonomy = item.taxonomy ? Object.entries(item.taxonomy).map(([name, value]) => chip(`${TAXONOMY_LABELS[name] || name.toUpperCase()}: ${value.status}${value.ids.length ? ` (${value.ids.join(", ")})` : ""}`, value.status === "unknown" ? "warn" : "")) : [];
+    // The recorded reason explains an unknown or partial mapping; a label never establishes attribution or coverage.
+    const reasons = item.taxonomy ? Object.entries(item.taxonomy).filter(([, value]) => value.reason) : [];
+    const taxonomyReasons = reasons.length ? h("dl", { class: "insp-taxonomy" }, ...reasons.map(([name, value]) => h("div", {},
+      h("dt", { text: `${TAXONOMY_LABELS[name] || name.toUpperCase()} mapping reason` }), h("dd", { text: value.reason })))) : null;
     put(root, 
       h("div", { class: "insp-head" }, chip(item.kind === "stix" ? `STIX ${item.body.type}` : kindLabel(item.kind), `kind kind-${item.kind}`),
         item.role ? chip(roleLabel(item.role), "role") : null, item.status ? chip(item.status, `status status-${slug(item.status)}`) : null),
@@ -1298,16 +799,17 @@
       h("div", { class: "chips" }, handlingChips(item.handling, item.marking_basis),
         item.lifecycle ? chip(`${item.lifecycle.temporary ? "temporary" : "durable"} · ${item.lifecycle.confirmation || "unconfirmed"}`, item.lifecycle.confirmation === "confirmed" ? "" : "warn") : null,
         ...taxonomy),
+      taxonomyReasons,
       item.summary ? h("p", { class: "insp-summary", text: item.summary }) : null,
       item.note ? h("p", { class: "warn-note", text: item.note }) : null,
       h("div", { class: "insp-actions" },
-        h("button", { type: "button", text: "Show in graph", onclick: () => { selectTab("graph"); setTimeout(() => state.graph && state.graph.center(id), 60); } }),
+        h("button", { type: "button", text: "Show in graph", onclick: () => { selectTab("graph", { fromUser: true }); setTimeout(() => state.graph && state.graph.center(id), 60); } }),
         Number.isFinite(item.t) ? h("button", { type: "button", text: "Move cursor here", onclick: () => setCursorTime(item.t) }) : null,
         ...docRefs.map((path) => h("button", { type: "button", text: "Open document", onclick: () => openDocument(path) }))),
       linkList("References", out, "out"), linkList("Referenced by", inc, "in"),
       unresolved.length ? h("details", {}, h("summary", { text: `Unresolved references (${unresolved.length})` }),
         h("p", { class: "muted small", text: "Raw evidence, work files and unpublished records are referenced by path only; they are not read or displayed." }),
-        h("ul", { class: "insp-links mono small" }, ...unresolved.slice(0, 80).map((ref) => h("li", { text: ref })))) : null,
+        moreList("insp-links mono small", unresolved, { key: `unresolved:${id}`, page: 40, noun: "references", render: (ref) => h("li", { text: ref }) })) : null,
       h("details", { class: "insp-fields", open: true }, h("summary", { text: "Recorded fields" }), valueNode(item.body)),
       h("dl", { class: "insp-source" }, h("div", {}, h("dt", { text: "Source path" }), h("dd", { class: "mono", text: item.path })),
         item.recorded_handling ? h("div", {}, h("dt", { text: "Recorded marking" }), h("dd", { class: "mono",
@@ -1342,33 +844,42 @@
     renderAll();
   }
 
+  // The bar's TLP and PAP ceilings become the record filters: labels above them, and unknown labels, are hidden.
+  function applyCeilings() {
+    const settings = Shell ? Shell.settings() : { tlp: "", pap: "" };
+    state.filters.tlp = window.ArdexUI.labelsUpTo("tlp", settings.tlp);
+    state.filters.pap = window.ArdexUI.labelsUpTo("pap", settings.pap);
+  }
+
   function setupControls() {
     const tabs = byId("cc-tabs");
     put(tabs, ...TABS.map(([id, label]) => h("button", { type: "button", role: "tab", id: `cc-tab-${id}`, dataset: { tab: id },
-      "aria-controls": `cc-panel-${id}`, "aria-selected": String(id === state.tab), tabindex: id === state.tab ? 0 : -1, text: label, onclick: () => selectTab(id) })));
+      "aria-controls": `cc-panel-${id}`, "aria-selected": String(id === state.tab), tabindex: id === state.tab ? 0 : -1, text: label, onclick: () => selectTab(id, { fromUser: true }) })));
     tabs.addEventListener("keydown", (event) => {
       if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
       const index = TABS.findIndex(([id]) => id === state.tab);
       const next = event.key === "Home" ? 0 : event.key === "End" ? TABS.length - 1 : (index + (event.key === "ArrowRight" ? 1 : -1) + TABS.length) % TABS.length;
-      selectTab(TABS[next][0]);
+      selectTab(TABS[next][0], { fromUser: true });
       byId(`cc-tab-${TABS[next][0]}`).focus();
       event.preventDefault();
     });
     document.querySelectorAll(".cc-panel").forEach((panel) => { panel.hidden = panel.id !== `cc-panel-${state.tab}`; });
+    const query = (params.get("q") || "").trim().slice(0, 200);
+    if (query) { state.filters.search = query; byId("cc-search").value = query; }
     put(byId("cc-role"), h("option", { value: "", text: "All roles" }), ...C.ROLES.map((role) => h("option", { value: role, text: roleLabel(role) })));
-    put(byId("cc-tlp"), h("option", { value: "", text: "All TLP" }), ...C.TLP.map((value) => h("option", { value, text: value })));
-    put(byId("cc-pap"), h("option", { value: "", text: "All PAP" }), ...C.PAP.map((value) => h("option", { value, text: value })));
+    applyCeilings();
+    if (Shell) Shell.onSettings(() => { applyCeilings(); renderAll(); });
     let searchTimer = null;
     byId("cc-search").addEventListener("input", (event) => {
       clearTimeout(searchTimer);
-      searchTimer = setTimeout(() => { state.filters.search = event.target.value.trim(); renderAll(); }, 180);
+      searchTimer = setTimeout(() => { state.filters.search = event.target.value.trim(); setParam("q", state.filters.search); renderAll(); }, 180);
     });
     byId("cc-role").addEventListener("change", (event) => { state.filters.roles = event.target.value ? [event.target.value] : []; renderAll(); });
-    byId("cc-tlp").addEventListener("change", (event) => { state.filters.tlp = event.target.value ? [event.target.value] : []; renderAll(); });
-    byId("cc-pap").addEventListener("change", (event) => { state.filters.pap = event.target.value ? [event.target.value] : []; renderAll(); });
     byId("cc-reset").addEventListener("click", () => {
       state.filters = C.defaultFilters();
-      ["cc-search", "cc-role", "cc-tlp", "cc-pap"].forEach((id) => { byId(id).value = ""; });
+      applyCeilings(); // The global TLP/PAP ceilings are not page filters: they stay until changed in the bar.
+      ["cc-search", "cc-role"].forEach((id) => { byId(id).value = ""; });
+      setParam("q", null);
       renderAll();
     });
     byId("cc-campaign").addEventListener("change", async (event) => {
@@ -1376,8 +887,12 @@
       state.sha = null;
       state.model = null;
       state.source = "publication";
+      state.projectionError = null;
+      state.loadToken += 1; // invalidates any projection read still in flight for the previous branch
+      if (state.abortLoad) state.abortLoad();
       if (state.graph) state.graph.positions.clear();
       state.kpiValues.clear();
+      window.ArdexUI.resetMore(); // expanded lists start again for another campaign
       await poll();
     });
     byId("cc-slider").addEventListener("input", (event) => {
@@ -1398,11 +913,22 @@
       byId("cc-focus").setAttribute("aria-pressed", String(focused));
       byId("cc-focus").textContent = focused ? "Exit focus" : "Focus view";
       window.scrollTo({ top: 0 });
-      if (state.tab === "graph" && state.graph) setTimeout(() => state.graph.fit(), 60);
+      if (state.tab === "graph" && state.graph) setTimeout(() => { renderGraph(); state.graph.fit(); }, 60);
       if (state.tab === "timeline" && state.lanes) setTimeout(() => state.lanes.draw(), 60);
     });
     byId("cc-fit").addEventListener("click", () => state.graph && state.graph.fit());
-    byId("cc-relayout").addEventListener("click", () => { if (state.graph) { state.graph.positions.clear(); renderGraph(); } });
+    byId("cc-graph-table-details").addEventListener("toggle", () => {
+      if (!state.model || state.tab !== "graph") return;
+      const { nodes, links } = graphData();
+      renderGraphTable(nodes, links);
+    });
+    byId("cc-relayout").addEventListener("click", () => { if (state.graph) { state.graph.positions.clear(); state.graph.viewKey = null; renderGraph(); } });
+    byId("cc-graph-layout").value = state.graphLayout;
+    byId("cc-graph-layout").addEventListener("change", (event) => {
+      state.graphLayout = GRAPH_LAYOUTS.includes(event.target.value) ? event.target.value : "columns";
+      setParam("layout", state.graphLayout);
+      if (state.graph) { state.graph.setLayout(state.graphLayout); state.graph.positions.clear(); renderGraph(); }
+    });
     byId("cc-zoom-in").addEventListener("click", () => state.graph && state.graph.zoom(1.25));
     byId("cc-zoom-out").addEventListener("click", () => state.graph && state.graph.zoom(0.8));
     byId("cc-lanes-reset").addEventListener("click", () => state.lanes && state.lanes.reset());
@@ -1416,7 +942,7 @@
       byId("cc-inspector-toggle").textContent = collapsed ? "Show" : "Hide";
       byId("cc-inspector-toggle").setAttribute("aria-expanded", String(!collapsed));
       document.querySelector(".cc-workspace").classList.toggle("inspector-collapsed", collapsed);
-      if (state.tab === "graph" && state.graph) setTimeout(() => state.graph.fit(), 50);
+      if (state.tab === "graph" && state.graph) setTimeout(() => { renderGraph(); state.graph.fit(); }, 50);
     });
     byId("cc-open-file").addEventListener("change", async (event) => {
       const [file] = event.target.files;
@@ -1425,6 +951,8 @@
       try {
         const projection = C.validate(JSON.parse(await file.text()));
         state.source = "file";
+        state.loadToken += 1; // a publication read still in flight must not replace the opened file
+        if (state.abortLoad) state.abortLoad();
         state.model = null;
         state.sha = null;
         stopPlay();
@@ -1445,6 +973,7 @@
     });
     document.addEventListener("keydown", (event) => {
       if (byId("campaign-console").hidden) return;
+      if (document.querySelector("dialog[open]")) return; // the open dialog owns the keyboard
       const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement && document.activeElement.tagName);
       if (event.key === "/" && !typing) { event.preventDefault(); byId("cc-search").focus(); }
       if (event.key === "Escape" && state.selected) clearSelection();
@@ -1452,22 +981,50 @@
     let resizeTimer = null;
     window.addEventListener("resize", () => {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => { if (state.tab === "timeline" && state.lanes) state.lanes.draw(); }, 150);
+      resizeTimer = setTimeout(() => {
+        if (state.tab === "timeline" && state.lanes) state.lanes.draw();
+        if (state.tab === "graph" && state.graph && state.model) renderGraph();
+      }, 150);
     });
     document.addEventListener("visibilitychange", () => { if (document.hidden) stopPlay(); else poll(); });
   }
 
   function tick() {
-    byId("cc-clock").textContent = C.formatClock(Date.now());
     document.querySelectorAll("#campaign-console time[data-rel]").forEach((node) => {
       node.textContent = C.relative(Number(node.dataset.rel), Date.now());
     });
     renderLive();
   }
 
-  function startEmbedded(node) {
+  // The standalone report embeds its data gzip-compressed and base64-encoded (or plain JSON with --uncompressed).
+  // Decompression is local (DecompressionStream) and bounded; nothing is fetched.
+  const MAX_EMBEDDED_BYTES = 32 * 1024 * 1024;
+  async function embeddedText(node) {
+    if (node.dataset.encoding !== "gzip+base64") return node.textContent;
+    if (typeof DecompressionStream !== "function") throw new Error("decompression-unavailable");
+    const binary = atob(node.textContent.trim());
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+    const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip")).getReader();
+    const chunks = [];
+    let total = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.length;
+      if (total > MAX_EMBEDDED_BYTES) { reader.cancel(); throw new Error("embedded-data-too-large"); }
+      chunks.push(value);
+    }
+    const joined = new Uint8Array(total);
+    let offset = 0;
+    chunks.forEach((chunk) => { joined.set(chunk, offset); offset += chunk.length; });
+    return new TextDecoder("utf-8", { fatal: true }).decode(joined);
+  }
+
+  async function startEmbedded(node) {
+    state.source = "report"; // set before decoding, so nothing writes the address meanwhile
     try {
-      const report = JSON.parse(node.textContent);
+      const report = JSON.parse(await embeddedText(node));
       if (!report || report.schema_version !== "ardex.campaign-report/1" || typeof report.generated_at !== "string") throw new Error("invalid-report");
       const projection = C.validate(report.projection);
       state.source = "report";
@@ -1483,7 +1040,9 @@
       byId("cc-empty").hidden = false;
       byId("cc-body").hidden = true;
       byId("cc-empty-title").textContent = "This report could not be read";
-      byId("cc-empty-text").textContent = `Embedded data rejected (${error.message}). Nothing is displayed.`;
+      byId("cc-empty-text").textContent = error.message === "decompression-unavailable"
+        ? "This browser cannot decompress the embedded data (no DecompressionStream). Open the report in a current browser, or regenerate it with `ardex report --uncompressed`. Nothing is displayed."
+        : `Embedded data rejected (${error.message}). Nothing is displayed.`;
     }
   }
 

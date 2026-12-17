@@ -20,8 +20,10 @@ from pathlib import Path, PurePosixPath
 
 import yaml
 
+from .campaign import MAX_YAML_NODES
+from .campaign import _Loader as _AliasLoader
 from .errors import OfflineError
-from .inputs import BoundedLoader, canonical_json, reject_constant, unique_keys
+from .inputs import canonical_json, reject_constant, unique_keys
 from .markings import PAP_LABELS, TLP_LABELS, label_summary
 from .paths import local_path
 
@@ -116,27 +118,32 @@ def _require(condition: object, code: str) -> None:
         raise OfflineError(code)
 
 
-def _jsonable(value: object) -> object:
+def _jsonable(value: object, budget: list[int] | None = None) -> object:
+    # The budget bounds alias expansion: a shared YAML node is copied once per use.
+    if budget is not None:
+        budget[0] -= 1
+        _require(budget[0] >= 0, "mission-record-too-complex")
     if isinstance(value, datetime):
         _require(value.tzinfo is not None and value.utcoffset() is not None, "mission-naive-time")
         return value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
     if isinstance(value, date):
         return value.isoformat()
     if isinstance(value, dict):
-        return {key: _jsonable(item) for key, item in value.items()}
+        return {key: _jsonable(item, budget) for key, item in value.items()}
     if isinstance(value, list):
-        return [_jsonable(item) for item in value]
+        return [_jsonable(item, budget) for item in value]
     _require(value is None or isinstance(value, (str, int, float, bool)), "mission-invalid-value")
     return value
 
 
 def _yaml(data: bytes) -> dict:
+    # Same loader as the campaign console: the campaign tooling writes PyYAML anchors/aliases.
     try:
-        document = yaml.load(data.decode("utf-8"), Loader=BoundedLoader)
+        document = yaml.load(data.decode("utf-8"), Loader=_AliasLoader)
     except (yaml.YAMLError, UnicodeError, RecursionError) as exc:
         raise OfflineError("mission-invalid-yaml") from exc
     _require(isinstance(document, dict), "mission-invalid-yaml")
-    return _jsonable(document)
+    return _jsonable(document, [MAX_YAML_NODES])
 
 
 def _json(data: bytes) -> dict:

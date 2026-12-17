@@ -89,6 +89,10 @@ security policies, organizational controls, or customer authorization.
   agent runtime. Do not imply that a sandbox, policy engine, live connector,
   protected evidence store, approval service or executor exists. Keep all
   inputs public/synthetic.
+  The implemented agent loops are the read-only console assistant
+  ([decision 0021](docs/decisions/0021-browser-prompts-over-loopback.md)) and
+  the Console's OpenCode engine
+  ([decision 0024](docs/decisions/0024-console-engine-opencode.md)).
 - The [paperwork workflow](docs/paperwork.md) is a separate operator-fed written
   record path, not autonomous training. Preserve scope, handling, private-message
   omission, persistent budgets and explicit not-dispatched prompt receipts.
@@ -119,16 +123,24 @@ security policies, organizational controls, or customer authorization.
 
 ## Specialist roles and shared work
 
-- Follow [the three operating modes](docs/operating-modes.md): learning is
-  documentation only; training is controlled isolated sparring; operation is
-  real business defense against an unmanaged adversary. **In `operation` mode,
-  every action on any platform (across `L1`–`L5`, including read-only queries,
-  detection pushes, containment, revocation, patching, IaC apply, or rollback)
-  must be explicitly validated by an authorized human before execution** — no
-  autonomous platform action or standing blanket approval is permitted.
+- Follow [the three operating modes](docs/operating-modes.md)
+  ([decision 0022](docs/decisions/0022-paperwork-training-operation-modes.md)):
+  - **paperwork**: no action on any system; ARDEX only creates or changes data
+    and repository files (campaign data under the data-repository contract,
+    documentation). Its stored mode value is still `learning`.
+  - **training**: full interaction with the lab environment built for it (the
+    assigned target assets), without per-action human approval inside the
+    released lab scope; scope, targets, ceilings and the stop stay enforced
+    outside the models.
+  - **operation**: real business defense against an unmanaged adversary. **Every
+    action on any platform (across `L1`–`L5`, including read-only queries,
+    detection pushes, containment, revocation, patching, IaC apply, or rollback)
+    must be explicitly validated by an authorized human before execution** — no
+    autonomous platform action or standing blanket approval is permitted.
 - Require authenticated mission-mode binding for future runtime work; no implicit
-  mission mode or in-place escalation. The prototype's learning fixture is not
-  authenticated mode activation; training and operation remain unavailable.
+  mission mode or in-place escalation. The prototype's `learning` (paperwork)
+  fixture is not authenticated mode activation; training lab actions and
+  operation actions remain unavailable.
 - Default to [standalone coordination](docs/collaboration-modes.md). Collaborative
   coordination requires an approved shared-data path outside this source repository,
   authenticated membership and concurrency controls. Retain a durable authorized
@@ -148,17 +160,35 @@ security policies, organizational controls, or customer authorization.
   machine, or network device within the authorized defense scope. In training,
   environment-facing actions remain confined to the assigned target assets.
   The constrained executor must enforce the target, permitted operation,
-  interaction ceiling and current approval. For example, a firewall read grant
+  interaction ceiling and, in operation, the current human approval of that
+  exact action. For example, a firewall read grant
   permits inspecting its rules; changing a rule needs separate write authority.
 - Preserve the [three UI profiles](docs/user-interfaces.md): full CLI, a read-only
   folder-polling dashboard alongside the CLI, and a CLI-launched interactive
   browser. UI selection never changes mission mode or action authority. Serve the
-  read-only console with `ardex ui` on loopback only
+  console with `ardex ui` on loopback only
   ([decision 0018](docs/decisions/0018-loopback-web-interface.md)); keep it
-  usable with no data and free of command, upload or write channels. Browser
-  prompts are not arbitrary shell commands.
-  The [implemented dashboard](docs/dashboard.md) is a synthetic-only read-only
-  slice, without an embedded CLI, live infrastructure feed or customer export
+  usable with no data and free of command, upload or write channels, except the
+  session-bound prompt routes of
+  [decision 0021](docs/decisions/0021-browser-prompts-over-loopback.md)
+  (`--assistant-config`) and the OpenCode Console routes of
+  [decision 0024](docs/decisions/0024-console-engine-opencode.md): ARDEX
+  checkout sessions only, running-mode rules applied before every prompt,
+  adversary-tool and supervisor paths denied, operation and data above TLP:GREEN refused. Browser prompts are not arbitrary shell commands,
+  and a prompt or model output is never an approval. The bar has three pages,
+  Campaign view, Mission data and Console, and global TLP, PAP and running-mode
+  selectors ([decision 0023](docs/decisions/0023-three-pages-and-global-settings.md)).
+  These selectors only narrow what is shown or sent, and never grant authority.
+- The Console's assistant answers about the chosen paperwork or training
+  campaign with read-only tools, within the bar's mode and ceilings; operation
+  data and operation mode are refused. Its model API keys come only from
+  an ARDEX Ansible Vault outside every checkout. Add action tools only per mode
+  (decision 0022): paperwork data and file changes under the data-repository
+  contract, training lab actions inside the released scope, and operation
+  actions only behind an authenticated human approval of each action and a
+  constrained executor. Keep the standalone report free of the assistant.
+  The [implemented dashboard](docs/dashboard.md) is a synthetic-only slice,
+  without an embedded CLI, live infrastructure feed or customer export
   authority. Current written-paperwork feeds do not activate an agent runtime.
 - Apply the [Sopra Steria visual standard](docs/visual-style.md) to every current
   and future graphical interface, page, slide and visual deliverable. Reuse
